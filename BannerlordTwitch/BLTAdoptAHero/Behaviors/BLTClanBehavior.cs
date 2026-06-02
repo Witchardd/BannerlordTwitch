@@ -280,15 +280,13 @@ namespace BLTAdoptAHero
                 // 1) Try noble templates first
                 var roster = rosters.FirstOrDefault(r =>
                     r.EquipmentCulture == hero.Culture &&
-                    r.HasEquipmentFlags(EquipmentFlags.IsNobleTemplate) &&
-                    r.HasEquipmentFlags(EquipmentFlags.IsCombatantTemplate));
+                    (r.EquipmentCategories & EquipmentCategories.IsLordTemplate) == EquipmentCategories.IsLordTemplate);
 
                 // 2) Fallback to combatant if no noble found
                 if (roster == null)
                 {
                     roster = rosters.FirstOrDefault(r =>
-                        r.EquipmentCulture == hero.Culture &&
-                        r.HasEquipmentFlags(EquipmentFlags.IsCombatantTemplate));
+                        r.EquipmentCulture == hero.Culture);
                 }
 
                 if (roster?.AllEquipments?.Count > 0)

@@ -16,6 +16,10 @@ BannerlordTwitch/bin/
 deploy/
 
 build/
+codex-temp-build/
+codex-downloads/
+codex-repo-setup-backup/
+obj-codex*/
 
 BannerlordTwitch/BannerlordTwitch/obj/
 

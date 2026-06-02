@@ -120,11 +120,17 @@ namespace BannerlordTwitch.Helpers
         #region Weapon Effects
         private static List<GameEntityComponent> CreateWeaponEffects(Agent agent, string pfxSystem)
         {
+            if (agent == null || string.IsNullOrEmpty(pfxSystem))
+                return default;
+
             var index = agent.GetPrimaryWieldedItemIndex();
             if (index == EquipmentIndex.None)
                 return default;
 
             var wieldedWeaponEntity = agent.GetWeaponEntityFromEquipmentSlot(index);
+            if (wieldedWeaponEntity == null)
+                return default;
+
             var wieldedWeapon = agent.WieldedWeapon;
             if (wieldedWeapon.WeaponsCount == 0)
                 return default;
@@ -134,8 +140,14 @@ namespace BannerlordTwitch.Helpers
                 return default;
 
             var skeleton = agentVisuals.GetSkeleton();
+            if (skeleton == null || wieldedWeapon.CurrentUsageItem == null)
+                return default;
 
-            int length = wieldedWeapon.GetWeaponStatsData()[0].WeaponLength;
+            var weaponStatsData = wieldedWeapon.GetWeaponStatsData();
+            if (weaponStatsData == null || weaponStatsData.Length == 0)
+                return default;
+
+            int length = weaponStatsData[0].WeaponLength;
             int numInstances = (int)Math.Round(length / 10f);
 
             var components = new List<GameEntityComponent>();
@@ -149,6 +161,9 @@ namespace BannerlordTwitch.Helpers
                     {
                         var localFrame = MatrixFrame.Identity.Elevate(i * 0.1f);
                         var particle = ParticleSystem.CreateParticleSystemAttachedToEntity(pfxSystem, wieldedWeaponEntity, ref localFrame);
+                        if (particle == null)
+                            continue;
+
                         particle.SetRuntimeEmissionRateMultiplier(MBRandom.RandomFloatRanged(0.75f, 1.25f));
                         skeleton.AddComponentToBone(agent.Monster.MainHandItemBoneIndex, particle);
                         components.Add(particle);
@@ -165,6 +180,9 @@ namespace BannerlordTwitch.Helpers
                     {
                         var localFrame = MatrixFrame.Identity.Elevate(i * 0.1f);
                         var particle = ParticleSystem.CreateParticleSystemAttachedToEntity(pfxSystem, wieldedWeaponEntity, ref localFrame);
+                        if (particle == null)
+                            continue;
+
                         particle.SetRuntimeEmissionRateMultiplier(MBRandom.RandomFloatRanged(0.75f, 1.25f));
                         skeleton.AddComponentToBone(agent.Monster.MainHandItemBoneIndex, particle);
                         components.Add(particle);
@@ -173,6 +191,9 @@ namespace BannerlordTwitch.Helpers
                 default:
                     return default;
             }
+            if (components.Count == 0)
+                return default;
+
             // Only by throwing it away and picking it up again can the particle effect appear
             //var dropLock = true;
             agent.DropItem(index);

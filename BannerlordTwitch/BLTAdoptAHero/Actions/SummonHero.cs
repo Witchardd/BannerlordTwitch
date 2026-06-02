@@ -275,6 +275,7 @@ namespace BLTAdoptAHero
             Action<string> onSuccess, Action<string> onFailure)
         {
             var settings = (Settings)config;
+            var mission = Mission.Current;
             int availableGold = BLTAdoptAHeroCampaignBehavior.Current.GetHeroGold(adoptedHero);
             if (availableGold < settings.GoldCost)
             {
@@ -282,12 +283,17 @@ namespace BLTAdoptAHero
                 return;
             }
 
-            // SpawnAgent (as called by this function) crashes if called in MissionMode.Deployment (would be nice to make it work though)
-            if (Mission.Current == null
-                || Mission.Current.Mode is MissionMode.Barter or MissionMode.Conversation or
-                    MissionMode.Duel or MissionMode.Replay or MissionMode.CutScene or MissionMode.Stealth)
+            if (mission == null)
             {
-                if (Mission.Current.Mode is MissionMode.Stealth && MissionHelpers.InHideOutMission())
+                onFailure("Cannot summon outside of mission.");
+                return;
+            }
+
+            // SpawnAgent (as called by this function) crashes if called in MissionMode.Deployment (would be nice to make it work though)
+            if (mission.Mode is MissionMode.Barter or MissionMode.Conversation or
+                MissionMode.Duel or MissionMode.Replay or MissionMode.CutScene or MissionMode.Stealth)
+            {
+                if (mission.Mode is MissionMode.Stealth && MissionHelpers.InHideOutMission())
                 {
 
                 }
@@ -328,7 +334,7 @@ namespace BLTAdoptAHero
                 return;
             }
 
-            if (Mission.Current.IsNavalBattle)
+            if (Mission.Current.IsNavalBattle || BLTSummonBehavior.IsNavalRaidAttackerSide(settings.OnPlayerSide))
             {
                 BLTSummonBehavior.Current.DoNextTick(() =>
                 {
@@ -392,6 +398,7 @@ namespace BLTAdoptAHero
             public bool HasShield => false;
             public bool HasSpear => false;
             public bool IsUnderPlayersCommand => _isOnPlayerSide;
+            public bool IsInSameArmyAsPlayer => _isOnPlayerSide;
             public Banner Banner => null;
             public int Seed => 0;
             public int UniqueSeed => 0;
@@ -412,9 +419,9 @@ namespace BLTAdoptAHero
         private static void SummonInNavalBattle(Hero adoptedHero, Settings settings, ReplyContext context,
         Action<string> onSuccess, Action<string> onFailure)
         {
-            if (!Mission.Current.IsNavalBattle)
+            if (!Mission.Current.IsNavalBattle && !BLTSummonBehavior.IsNavalRaidAttackerSide(settings.OnPlayerSide))
             {
-                onFailure("Not a naval battle!");
+                onFailure("Not a naval ship-side mission!");
                 return;
             }
             var heroSummonState = BLTSummonBehavior.Current.GetHeroSummonState(adoptedHero);
@@ -1078,9 +1085,9 @@ namespace BLTAdoptAHero
         //     agent.RegisterBlow(blow);
         // }
 
-        [UsedImplicitly, HarmonyPostfix, HarmonyPatch(typeof(MissionAgentSpawnLogic), nameof(MissionAgentSpawnLogic.IsSideDepleted))]
+        [UsedImplicitly, HarmonyPostfix, HarmonyPatch(typeof(DefaultBattleMissionAgentSpawnLogic), nameof(DefaultBattleMissionAgentSpawnLogic.IsSideDepleted))]
         // ReSharper disable once RedundantAssignment
-        public static void IsSideDepletedPostfix(MissionAgentSpawnLogic __instance, BattleSideEnum side, ref bool __result)
+        public static void IsSideDepletedPostfix(DefaultBattleMissionAgentSpawnLogic __instance, BattleSideEnum side, ref bool __result)
         {
             __result = !__instance.Mission.Teams.Where(t => t.Side == side).Any(t => t.ActiveAgents.Any());
         }

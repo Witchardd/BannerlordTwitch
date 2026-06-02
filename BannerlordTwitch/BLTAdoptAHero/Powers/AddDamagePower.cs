@@ -277,15 +277,33 @@ namespace BLTAdoptAHero.Powers
 
         private bool IgnoreDamageType(Agent attackerAgent, Agent victimAgent, AttackCollisionData attackCollisionData)
         {
+            bool usesConsumableWeapon = IsConsumableAttack(attackerAgent);
             return victimAgent == null
                    || attackCollisionData.IsFallDamage
                    || !ApplyAgainstAdoptedHeroes && victimAgent.IsAdopted()
                    || !ApplyAgainstHeroes && victimAgent.IsHero
                    || !ApplyAgainstNonHeroes && !victimAgent.IsHero
                    || !ApplyAgainstPlayer && victimAgent == Agent.Main
-                   || !Melee && !((attackCollisionData.IsMissile || attackerAgent.WieldedWeapon.IsAnyConsumable()) || attackCollisionData.IsHorseCharge)
-                   || !Ranged && (attackCollisionData.IsMissile || attackerAgent.WieldedWeapon.IsAnyConsumable())
+                   || !Melee && !((attackCollisionData.IsMissile || usesConsumableWeapon) || attackCollisionData.IsHorseCharge)
+                   || !Ranged && (attackCollisionData.IsMissile || usesConsumableWeapon)
                    || !Charge && attackCollisionData.IsHorseCharge;
+        }
+
+        private static bool IsConsumableAttack(Agent attackerAgent)
+        {
+            if (attackerAgent == null || !attackerAgent.IsActive() || !attackerAgent.HasWeapon())
+            {
+                return false;
+            }
+
+            try
+            {
+                return attackerAgent.WieldedWeapon.IsAnyConsumable();
+            }
+            catch (NullReferenceException)
+            {
+                return false;
+            }
         }
 
         private void OnDoDamage(Agent agent, Agent victimAgent,

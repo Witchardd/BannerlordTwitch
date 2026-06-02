@@ -38,8 +38,14 @@ namespace BLTBuffet
         protected override void ExecuteInternal(ReplyContext context, object config, Action<string> onSuccess, Action<string> onFailure)
         {
             var settings = (Config)config;
+            var adoptedHeroBehavior = BLTAdoptAHeroCampaignBehavior.Current;
+            if (adoptedHeroBehavior == null)
+            {
+                onFailure("{=xO83pqjQ}Adopt-a-hero campaign behavior is not available yet.".Translate());
+                return;
+            }
 
-            var adoptedHero = BLTAdoptAHeroCampaignBehavior.Current.GetAdoptedHero(context.UserName);
+            var adoptedHero = adoptedHeroBehavior.GetAdoptedHero(context.UserName);
             if (settings.FromAdoptedHero)
             {
                 if (adoptedHero == null)
@@ -48,14 +54,31 @@ namespace BLTBuffet
                     return;
                 }
 
-                int availableGold = BLTAdoptAHeroCampaignBehavior.Current.GetHeroGold(adoptedHero);
+                int availableGold = adoptedHeroBehavior.GetHeroGold(adoptedHero);
                 if (availableGold < settings.GoldAmountToGive)
                 {
                     onFailure(Naming.NotEnoughGold(settings.GoldAmountToGive, availableGold));
                     return;
                 }
-                BLTAdoptAHeroCampaignBehavior.Current.ChangeHeroGold(adoptedHero, -settings.GoldAmountToGive);
+
+                adoptedHeroBehavior.ChangeHeroGold(adoptedHero, -settings.GoldAmountToGive, isSpending: true);
             }
+
+            int playerGoldBefore = Hero.MainHero.Gold;
+            Hero.MainHero.ChangeHeroGold(settings.GoldAmountToGive);
+            int expectedPlayerGold = (int)Math.Min(int.MaxValue, (long)playerGoldBefore + settings.GoldAmountToGive);
+            if (Hero.MainHero.Gold != expectedPlayerGold)
+            {
+                Hero.MainHero.Gold = expectedPlayerGold;
+            }
+
+            int playerGoldAfter = Hero.MainHero.Gold;
+            int adoptedHeroGoldAfter = adoptedHero != null
+                ? adoptedHeroBehavior.GetHeroGold(adoptedHero)
+                : -1;
+
+            Log.Info($"[AddGoldToPlayer] {context.UserName} transferred {settings.GoldAmountToGive} gold to {Hero.MainHero.Name}. Player gold: {playerGoldBefore} -> {playerGoldAfter}. Viewer hero gold: {adoptedHeroGoldAfter}.");
+
             Log.ShowInformation(
                 (string.IsNullOrEmpty(context.Args)
                     ? "{=awjXw6yr}{UserName} gives you {GoldAmountToGive} gold"
@@ -66,8 +89,6 @@ namespace BLTBuffet
                     ("Message", context.Args)
                 ),
                 adoptedHero?.CharacterObject, settings.AlertSound);
-
-            Hero.MainHero.ChangeHeroGold(settings.GoldAmountToGive);
 
             onSuccess("{=ziWoNEec}Sent {GoldAmountToGive}{GoldIcon} to {PlayerName}"
                 .Translate(

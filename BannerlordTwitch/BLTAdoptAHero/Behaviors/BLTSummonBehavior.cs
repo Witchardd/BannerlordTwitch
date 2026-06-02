@@ -8,6 +8,7 @@ using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.AgentOrigins;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.Core;
+using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
 using NavalDLC.Missions.MissionLogics;
@@ -388,30 +389,89 @@ namespace BLTAdoptAHero
 
         public static Agent SpawnAgent(bool onPlayerSide, CharacterObject troop, PartyBase party, bool spawnWithHorse, bool isReinforcement = false, bool isAlarmed = true)
         {
+            Vec3? initialPosition = null;
+            Vec2? initialDirection = null;
+            if (TryGetExplicitSpawnFrame(onPlayerSide, out Vec3 position, out Vec2 direction))
+            {
+                initialPosition = position;
+                initialDirection = direction;
+            }
+
             var agent = Mission.Current.SpawnTroop(
                 new PartyAgentOrigin(party, troop)
                 , isPlayerSide: onPlayerSide
                 , hasFormation: true
-                , spawnWithHorse: spawnWithHorse
+                , spawnWithHorse: spawnWithHorse && !IsNavalMissionLike()
                 , isReinforcement: isReinforcement
                 , formationTroopCount: 1
                 , formationTroopIndex: 0
                 , isAlarmed: isAlarmed
                 , wieldInitialWeapons: true
-                , forceDismounted: false
-                , initialPosition: null
-                , initialDirection: null
+                , initialPosition: initialPosition
+                , initialDirection: initialDirection
             );
             agent.MountAgent?.FadeIn();
             agent.FadeIn();
             return agent;
         }
 
+        public static bool IsNavalRaidMission()
+        {
+            return Mission.Current?.GetMissionBehavior<NavalRaidMissionAgentSpawnLogic>() != null
+                   || Mission.Current?.GetMissionBehavior<NavalRaidMissionController>() != null;
+        }
+
+        public static bool IsNavalMissionLike()
+        {
+            return Mission.Current?.IsNavalBattle == true || IsNavalRaidMission();
+        }
+
+        public static bool IsNavalRaidAttackerSide(bool onPlayerSide)
+        {
+            if (!IsNavalRaidMission())
+                return false;
+
+            var team = onPlayerSide ? Mission.Current?.PlayerTeam : Mission.Current?.PlayerEnemyTeam;
+            return team?.IsValid == true && team.IsAttacker;
+        }
+
+        private static bool TryGetExplicitSpawnFrame(bool onPlayerSide, out Vec3 position, out Vec2 direction)
+        {
+            position = default;
+            direction = default;
+
+            if (!IsNavalRaidMission())
+                return false;
+
+            var mission = Mission.Current;
+            var team = onPlayerSide ? mission?.PlayerTeam : mission?.PlayerEnemyTeam;
+            var anchorAgent = team?.ActiveAgents?
+                .Where(a => a?.IsActive() == true)
+                .OrderBy(a => mission.MainAgent != null
+                    ? a.Position.AsVec2.DistanceSquared(mission.MainAgent.Position.AsVec2)
+                    : 0f)
+                .FirstOrDefault();
+
+            if (anchorAgent == null)
+                anchorAgent = mission?.MainAgent?.IsActive() == true ? mission.MainAgent : null;
+
+            if (anchorAgent == null)
+                return false;
+
+            position = anchorAgent.Position;
+            direction = anchorAgent.LookDirection.AsVec2;
+            if (direction.LengthSquared < 0.0001f)
+            {
+                direction = new Vec2(0f, 1f);
+            }
+            return true;
+        }
+
         public static bool ShouldBeMounted(FormationClass formationClass)
         {
             return Mission.Current.Mode != MissionMode.Stealth
                    && !MissionHelpers.InSiegeMission()
-                   && Mission.Current?.IsNavalBattle == false
+                   && !IsNavalMissionLike()
                    && formationClass is
                        FormationClass.Cavalry or
                        FormationClass.LightCavalry or
@@ -421,7 +481,7 @@ namespace BLTAdoptAHero
 
         public static bool RetinueAllowed() => MissionHelpers.InSiegeMission() || MissionHelpers.InFieldBattleMission();
 
-        [HarmonyPatch(typeof(ShipAgentSpawnLogic), "IsAnyTeamsUnfilled")]
+        [HarmonyPatch(typeof(DefaultNavalMissionAgentSpawnLogic), "IsAnyTeamsUnfilled")]
         public static class Patch_IsAnyTeamsUnfilled
         {
             static bool Prefix(ref bool __result)

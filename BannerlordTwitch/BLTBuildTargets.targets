@@ -1,4 +1,8 @@
 ﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <PropertyGroup>
+        <SevenZipExe Condition="'$(SevenZipExe)' == ''">C:\bin\7zr.exe</SevenZipExe>
+    </PropertyGroup>
+
     <Target Name="AddGameVersionMetadaAssemblyAttributes" BeforeTargets="CoreGenerateAssemblyInfo">
         <ItemGroup>
             <AssemblyAttribute Include="AssemblyVersion" Condition="$(ModuleVersion) != ''" >
@@ -101,8 +105,9 @@
     </Target>
     
     <Target Name="Package" DependsOnTargets="SetModuleVersion">
-        <Message Importance="High" Text="[BLT PACKAGE] Creating deployment package $(PackageFullPath)..." />
-        <Delete Files="$(PackageFullPath)" ContinueOnError="true"/>
-        <Exec Command="C:\bin\7zr.exe a &quot;$(PackageFullPath)&quot; BannerlordTwitch BLTAdoptAHero BLTBuffet BLTConfigure" WorkingDirectory="$(OutputConfigRoot)"/>
+        <Message Importance="High" Text="[BLT PACKAGE] Creating deployment package $(PackageFullPath)..." Condition="Exists('$(SevenZipExe)')" />
+        <Message Importance="High" Text="[BLT PACKAGE] Skipping deployment package because $(SevenZipExe) was not found." Condition="!Exists('$(SevenZipExe)')" />
+        <Delete Files="$(PackageFullPath)" ContinueOnError="true" Condition="Exists('$(SevenZipExe)')"/>
+        <Exec Command="&quot;$(SevenZipExe)&quot; a &quot;$(PackageFullPath)&quot; BannerlordTwitch BLTAdoptAHero BLTBuffet BLTConfigure" WorkingDirectory="$(OutputConfigRoot)" Condition="Exists('$(SevenZipExe)')"/>
     </Target>
 </Project>
