@@ -31,18 +31,18 @@ namespace BannerlordTwitch
         [DllImport("user32.dll")]
         private static extern int SetWindowText(IntPtr hWnd, string text);
 
-        private const string ExpectedVersion = "v1.4.3";
+        private const string IntendedVersion = "v1.4.5";
+        private const string SupportedVersionPrefix = "v1.4.";
 
         static BLTModule()
         {
-            if (!GameVersion.IsVersion(ExpectedVersion))
+            if (!GameVersion.IsVersion(IntendedVersion))
             {
-                MessageBox.Show("{=IO9rnFpk}This build of the mod is for game version {ExpectedVersion}. You are running game version {GameVersion}. Exiting now."
-                    .Translate(
-                        ("ExpectedVersion", ExpectedVersion),
-                        ("GameVersion", GameVersion.GameVersionString)),
-                    "{=Oru6b9Cy}Bannerlord Twitch ERROR".Translate());
-                //Application.Current.Shutdown(1);
+                string warningText = GameVersion.HasVersionPrefix(SupportedVersionPrefix)
+                    ? $"This version of BLT is intended to work with game version {IntendedVersion}. By continuing with version {GameVersion.ShortGameVersionString}, you may experience problems."
+                    : $"This version of BLT is intended to work with game version {IntendedVersion}. You are running game version {GameVersion.ShortGameVersionString}, which is outside the tested 1.4.x range. By continuing, you may experience serious problems.";
+
+                MessageBox.Show(warningText, "Bannerlord Twitch WARNING");
             }
 
             // Set a consistent Window title so streaming software can find it
