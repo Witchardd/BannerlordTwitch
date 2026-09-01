@@ -14,6 +14,78 @@
 <script src="Scripts/vue.$min_js$"></script>
 <script src="signalr/hubs"></script>
 <script src="Scripts/progress-ring.js"></script>
+<script>
+    window.BLTOverlay = window.BLTOverlay || {};
+    (function () {
+        var started = false;
+        var failed = false;
+        var queued = false;
+        var startPromise = null;
+        var doneCallbacks = [];
+        var failCallbacks = [];
+
+        function runCallbacks(callbacks, arg) {
+            var pending = callbacks.splice(0, callbacks.length);
+            pending.forEach(function (callback) {
+                try {
+                    callback(arg);
+                } catch (error) {
+                    console.log("BLT overlay callback failed: " + error);
+                }
+            });
+        }
+
+        window.BLTOverlay.startHub = function (done, fail) {
+            if (done) {
+                if (started) {
+                    window.setTimeout(done, 0);
+                } else {
+                    doneCallbacks.push(done);
+                }
+            }
+
+            if (fail) {
+                if (failed) {
+                    window.setTimeout(fail, 0);
+                } else {
+                    failCallbacks.push(fail);
+                }
+            }
+
+            if (queued || startPromise) {
+                return;
+            }
+
+            queued = true;
+            window.setTimeout(function () {
+                queued = false;
+                if (startPromise) {
+                    return;
+                }
+
+                startPromise = $.connection.hub.start()
+                    .done(function () {
+                        started = true;
+                        runCallbacks(doneCallbacks);
+                    })
+                    .fail(function (error) {
+                        failed = true;
+                        runCallbacks(failCallbacks, error);
+                    });
+            }, 0);
+        };
+
+        $.connection.hub.disconnected(function () {
+            started = false;
+            startPromise = null;
+            if (!failed) {
+                window.setTimeout(function () {
+                    window.BLTOverlay.startHub();
+                }, 2000);
+            }
+        });
+    })();
+</script>
 <script src="Scripts/twitch.js"></script>
 
 $custom_scripts$

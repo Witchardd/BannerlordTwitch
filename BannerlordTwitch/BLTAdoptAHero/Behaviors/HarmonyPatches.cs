@@ -727,11 +727,18 @@ namespace BLTAdoptAHero
                 float daysAlive =
                     (float)(CampaignTime.Now.ToDays - ArmyCreationTimes[__instance].ToDays);
 
-                // If no active wars with real factions, allow normal disbanding
+                bool isIndependentClanArmy =
+                    __instance.Kingdom == null
+                    && __instance.LeaderParty?.ActualClan != null
+                    && BLTClanArmyBehavior.Current?.GetClanArmy(__instance.LeaderParty.ActualClan) == __instance;
+
+                // Standard kingdom armies without a real war can still use vanilla dispersion.
+                // Independent BLT clan armies should persist through gathering and peacetime.
                 var kingdom = __instance.LeaderParty.MapFaction as Kingdom;
-                if (kingdom == null
+                if (!isIndependentClanArmy
+                    && (kingdom == null
                     || !kingdom.FactionsAtWarWith.Any(f =>
-                        f.IsKingdomFaction || (f.IsClan && f.Fiefs.Any())))
+                        f.IsKingdomFaction || (f.IsClan && f.Fiefs.Any()))))
                 {
                     ArmyCreationTimes.Remove(__instance);
                     return true;

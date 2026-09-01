@@ -22,6 +22,7 @@ using System.Windows.Navigation;
 using BannerlordTwitch;
 using BannerlordTwitch.Annotations;
 using BannerlordTwitch.Util;
+using BLTAdoptAHero.Actions;
 using BLTConfigure.UI;
 using Newtonsoft.Json;
 using TaleWorlds.CampaignSystem;
@@ -93,6 +94,7 @@ namespace BLTConfigure
             Load();
 
             ConfigurationFrame.Navigate(new ConfigurationRootPage(ConfigurationRoot));
+            WarmDashboardTunnel();
 
             // PropertyGrid.EditorDefinitions.Add(
             //     new EditorTemplateDefinition
@@ -107,6 +109,36 @@ namespace BLTConfigure
             ConfigurationRoot.SaveSettings();
             StoreNeocitiesLogin();
             ConfigurationRoot.SaveAuth();
+        }
+
+        private void WarmDashboardTunnel()
+        {
+            try
+            {
+                var dashboardCommand = ConfigurationRoot?.EditedSettings?.Commands?
+                    .FirstOrDefault(c => c.Enabled && c.Handler == nameof(DashboardCommand));
+                if (dashboardCommand?.HandlerConfig is not DashboardCommand.Settings settings ||
+                    !settings.AutoStartPublicTunnel)
+                {
+                    return;
+                }
+
+                var manualUrl = settings.PublicDashboardUrl;
+                var manualUrlLooksLikeQuickTunnel = manualUrl?.IndexOf(
+                    ".trycloudflare.com",
+                    StringComparison.OrdinalIgnoreCase) >= 0;
+                if (!string.IsNullOrWhiteSpace(manualUrl) && !manualUrlLooksLikeQuickTunnel)
+                {
+                    return;
+                }
+
+                BLTOverlay.BLTOverlay.Start();
+                BLTOverlay.DashboardTunnelService.EnsureStarted(settings.TunnelExecutablePath);
+            }
+            catch (Exception ex)
+            {
+                Log.Info($"[Dashboard] Tunnel warm-up skipped: {ex.Message}");
+            }
         }
 
         protected override void OnClosing(CancelEventArgs e)

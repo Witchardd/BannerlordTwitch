@@ -1,4 +1,22 @@
 Commands:
+- Documentation: Gives viewers the shared campaign dashboard link. Viewers sign in with Twitch on the page to use buttons.
+  Enabled: true
+  Handler: DashboardCommand
+  HandlerConfig:
+    AutoStartPublicTunnel: true
+    PublicDashboardUrl: 'https://blt-dashboard.com'
+    TunnelExecutablePath: ''
+    ViewerAuthRedirectUrl: 'https://blt-dashboard.com/dashboard.html'
+    ViewerTwitchClientId: 'qcm78ogpb3mf11id87io09hqk94u4h'
+    TokenLifetimeHours: 12
+  Help: Get the BLT dashboard link.
+  HideHelp: false
+  ID: 5dffcf73-d56b-4a93-b79f-76d2a515364d
+  ModeratorOnly: false
+  Name: dashboard
+  RespondInExtension: false
+  RespondInOverlay: false
+  RespondInTwitch: true
 - Documentation: '{=ZVxCqyJL}Show the heroes achievements and tracked stats.'
   Enabled: true
   Handler: HeroInfoCommand
@@ -2834,6 +2852,160 @@ GlobalConfigs:
       SecurityDailyFlat: 0
       SecurityDailyPercent: 0
       TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+    - CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      Description: Implements improved tax collection practices, increasing settlement income.
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 50000
+      HearthDaily: 0
+      ID: fief_tax_reform_1
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Tax Reform I
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RequiredUpgradeID: ''
+      RequiredUpgradeIDs: []
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 1500
+      TaxIncomePercent: 0
+      TierLevel: 0
+    - CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      Description: Implements improved tax collection practices, increasing settlement income.
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 100000
+      HearthDaily: 0
+      ID: fief_tax_reform_2
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Tax Reform II
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RequiredUpgradeID: fief_tax_reform_1
+      RequiredUpgradeIDs:
+      - fief_tax_reform_1
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 2000
+      TaxIncomePercent: 0
+      TierLevel: 0
+    - CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      Description: Implements improved tax collection practices, increasing settlement income.
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 150000
+      HearthDaily: 0
+      ID: fief_tax_reform_3
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Tax Reform III
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RequiredUpgradeID: fief_tax_reform_2
+      RequiredUpgradeIDs:
+      - fief_tax_reform_2
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 2500
+      TaxIncomePercent: 0
+      TierLevel: 0
+    - CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      Description: Implements improved tax collection practices, increasing settlement income.
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 200000
+      HearthDaily: 0
+      ID: fief_tax_reform_4
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Tax Reform IV
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RequiredUpgradeID: fief_tax_reform_3
+      RequiredUpgradeIDs:
+      - fief_tax_reform_3
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 3000
+      TaxIncomePercent: 0
+      TierLevel: 0
+    - CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      Description: Implements improved tax collection practices, increasing settlement income.
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 250000
+      HearthDaily: 0
+      ID: fief_tax_reform_5
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Tax Reform V
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RequiredUpgradeID: fief_tax_reform_4
+      RequiredUpgradeIDs:
+      - fief_tax_reform_4
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 3500
       TaxIncomePercent: 0
       TierLevel: 0
     GoldIncomeEnabled: true

@@ -80,8 +80,9 @@ $(document).ready(function () {
             tournament.labels = labels;
         };
         
-        $.connection.hub.start().done(function () {
+        BLTOverlay.startHub(function () {
             console.log('BLT Tournament Hub started');
+            tournamentHub.server.refresh();
         });
     } else {
         tournament.entrants = 20;

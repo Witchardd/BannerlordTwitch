@@ -19,6 +19,10 @@ namespace BLTOverlay
 {
     public static class BLTOverlay
     {
+        private static readonly object Sync = new object();
+        private static IDisposable overlayHost;
+        private static bool overlayStarting;
+
         private static string WebRoot => Path.Combine(
             Path.GetDirectoryName(typeof(BLTOverlay).Assembly.Location) ?? ".",
             "..", "..", "web");
@@ -38,7 +42,20 @@ namespace BLTOverlay
 
         public static void Start()
         {
+            lock (Sync)
+            {
+                if (overlayHost != null || overlayStarting)
+                {
+                    return;
+                }
+
+                overlayStarting = true;
+            }
+
+            IDisposable startedHost = null;
             string indexTemplate = File.ReadAllText(Path.Combine(WebRoot, "index-template.html"));
+
+            ConsoleFeedHub.Register();
 
             overlayProviders.Sort((l, r) => l.order.CompareTo(r.order));
 
@@ -70,6 +87,11 @@ namespace BLTOverlay
             }
             catch (HttpListenerException)
             {
+                lock (Sync)
+                {
+                    overlayStarting = false;
+                }
+
                 OpenPort();
                 return;
             }
@@ -77,24 +99,66 @@ namespace BLTOverlay
             GlobalHost.Configuration.ConnectionTimeout = TimeSpan.FromDays(1);
             GlobalHost.Configuration.DisconnectTimeout = TimeSpan.FromDays(1);
 
-            WebApp.Start(UrlBinding, app =>
+            try
             {
-                app.SetLoggerFactory(new LoggerFactory());
-                app.UseCors(CorsOptions.AllowAll);
-                app.MapSignalR();
-                var physicalFileSystem = new PhysicalFileSystemEx(WebRoot);
-                var options = new FileServerOptions
+                startedHost = WebApp.Start(UrlBinding, app =>
                 {
-                    EnableDefaultFiles = true,
-                    FileSystem = physicalFileSystem,
-                    StaticFileOptions = { FileSystem = physicalFileSystem, ServeUnknownFileTypes = true },
-                    DefaultFilesOptions = { DefaultFileNames = new[] { "index.html" } }
-                };
-                app.UseStaticFiles();
-                app.UseFileServer(options);
-            });
+                    app.SetLoggerFactory(new LoggerFactory());
+                    app.UseCors(CorsOptions.AllowAll);
+                    app.MapSignalR();
+                    var physicalFileSystem = new PhysicalFileSystemEx(WebRoot);
+                    var options = new FileServerOptions
+                    {
+                        EnableDefaultFiles = true,
+                        FileSystem = physicalFileSystem,
+                        StaticFileOptions = { FileSystem = physicalFileSystem, ServeUnknownFileTypes = true },
+                        DefaultFilesOptions = { DefaultFileNames = new[] { "index.html" } }
+                    };
+                    app.UseStaticFiles();
+                    app.UseFileServer(options);
+                });
+            }
+            finally
+            {
+                lock (Sync)
+                {
+                    if (startedHost != null)
+                    {
+                        overlayHost = startedHost;
+                    }
+
+                    overlayStarting = false;
+                }
+            }
 
             // Process.Start(UrlRoot);
+        }
+
+        public static void Stop()
+        {
+            IDisposable host;
+            lock (Sync)
+            {
+                host = overlayHost;
+                overlayHost = null;
+                overlayStarting = false;
+            }
+
+            try
+            {
+                DashboardTunnelService.Stop();
+                host?.Dispose();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+            catch (HttpListenerException)
+            {
+            }
+            catch (Exception ex)
+            {
+                Log.Trace($"[Overlay] Stop ignored exception: {ex.Message}");
+            }
         }
 
         private static void OpenPort()
@@ -167,14 +231,18 @@ namespace BLTOverlay
 
         public static void Register(string id, int order, string css, string body, string script)
         {
-            overlayProviders.Add(new()
+            lock (Sync)
             {
-                id = id,
-                order = order,
-                css = css,
-                body = body,
-                script = script,
-            });
+                overlayProviders.RemoveAll(o => string.Equals(o.id, id, StringComparison.OrdinalIgnoreCase));
+                overlayProviders.Add(new()
+                {
+                    id = id,
+                    order = order,
+                    css = css,
+                    body = body,
+                    script = script,
+                });
+            }
         }
     }
 }

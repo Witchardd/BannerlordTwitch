@@ -451,6 +451,50 @@ namespace BLTAdoptAHero
                 Description = "Larger granaries store more food",
                 GoldCost = 8000,
                 FoodDailyFlat = 5.0f
+            },
+            new FiefUpgrade
+            {
+                ID = "fief_tax_reform_1",
+                Name = "Tax Reform I",
+                Description = "Implements improved tax collection practices, increasing settlement income.",
+                GoldCost = 50000,
+                TaxIncomeFlat = 1500
+            },
+            new FiefUpgrade
+            {
+                ID = "fief_tax_reform_2",
+                Name = "Tax Reform II",
+                Description = "Implements improved tax collection practices, increasing settlement income.",
+                GoldCost = 100000,
+                RequiredUpgradeID = "fief_tax_reform_1",
+                TaxIncomeFlat = 2000
+            },
+            new FiefUpgrade
+            {
+                ID = "fief_tax_reform_3",
+                Name = "Tax Reform III",
+                Description = "Implements improved tax collection practices, increasing settlement income.",
+                GoldCost = 150000,
+                RequiredUpgradeID = "fief_tax_reform_2",
+                TaxIncomeFlat = 2500
+            },
+            new FiefUpgrade
+            {
+                ID = "fief_tax_reform_4",
+                Name = "Tax Reform IV",
+                Description = "Implements improved tax collection practices, increasing settlement income.",
+                GoldCost = 200000,
+                RequiredUpgradeID = "fief_tax_reform_3",
+                TaxIncomeFlat = 3000
+            },
+            new FiefUpgrade
+            {
+                ID = "fief_tax_reform_5",
+                Name = "Tax Reform V",
+                Description = "Implements improved tax collection practices, increasing settlement income.",
+                GoldCost = 250000,
+                RequiredUpgradeID = "fief_tax_reform_4",
+                TaxIncomeFlat = 3500
             }
         };
 
@@ -751,6 +795,21 @@ namespace BLTAdoptAHero
             SettingsHelpers.MergeCollections(
                 Achievements,
                 Get(defaultSettings).Achievements,
+                (a, b) => a.ID == b.ID
+            );
+            SettingsHelpers.MergeCollections(
+                FiefUpgrades,
+                Get(defaultSettings).FiefUpgrades,
+                (a, b) => a.ID == b.ID
+            );
+            SettingsHelpers.MergeCollections(
+                ClanUpgrades,
+                Get(defaultSettings).ClanUpgrades,
+                (a, b) => a.ID == b.ID
+            );
+            SettingsHelpers.MergeCollections(
+                KingdomUpgrades,
+                Get(defaultSettings).KingdomUpgrades,
                 (a, b) => a.ID == b.ID
             );
         }

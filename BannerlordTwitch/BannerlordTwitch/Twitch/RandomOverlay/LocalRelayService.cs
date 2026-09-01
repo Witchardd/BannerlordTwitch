@@ -105,11 +105,7 @@ namespace BannerlordTwitch
                 Log.Trace($"[LocalRelay] ← cmd '{command}' from '{userName}'");
                 OnCommandReceived?.Invoke(command, userName);
 
-                // Route directly into the game on the main thread
-                MainThreadSync.Run(() =>
-                {
-                    BLTModule.TwitchService?.ExecuteOverlayRaw(command, userName);
-                });
+                OverlayCommandRouter.ExecuteRaw(command, userName);
             }
             catch (Exception ex)
             {
@@ -154,10 +150,21 @@ namespace BannerlordTwitch
             if (_disposed) return;
             _disposed = true;
             _cts.Cancel();
-            try { _ws?.CloseAsync(WebSocketCloseStatus.NormalClosure, "Shutdown", CancellationToken.None).Wait(1000); }
+            try { _ = _ws?.CloseAsync(WebSocketCloseStatus.NormalClosure, "Shutdown", CancellationToken.None); }
             catch { /* ignore */ }
             _ws?.Dispose();
             _cts.Dispose();
+        }
+    }
+
+    public static class OverlayCommandRouter
+    {
+        public static void ExecuteRaw(string rawCommand, string userName)
+        {
+            MainThreadSync.Run(() =>
+            {
+                BLTModule.TwitchService?.ExecuteOverlayRaw(rawCommand, userName);
+            });
         }
     }
 }

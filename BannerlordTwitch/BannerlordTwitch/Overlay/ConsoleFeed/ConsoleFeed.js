@@ -9,7 +9,15 @@ $(document).ready(function () {
     });
 
     const o = Intl.NumberFormat('en', { notation: 'compact' });
+    const seenMessageIds = {};
     function addMessage(message) {
+        if(message && message.id && seenMessageIds[message.id]) {
+            return;
+        }
+        if(message && message.id) {
+            seenMessageIds[message.id] = true;
+        }
+
         const plusRegex = /(\+)/g;
         const minusRegex = /(−)/g;
         const goldRegex = /(\d*⦷)/g;
@@ -82,9 +90,15 @@ $(document).ready(function () {
         const consoleFeedHub = $.connection.consoleFeedHub;
         consoleFeedHub.client.addMessage = addMessage;
 
-        $.connection.hub.start().done(function () {
+        BLTOverlay.startHub(function () {
             console.log('BLT Console Hub connected');
-        }).fail(function () {
+            consoleFeedHub.server.refresh();
+            setInterval(function () {
+                if ($.connection.hub.state === $.signalR.connectionState.connected) {
+                    consoleFeedHub.server.refresh();
+                }
+            }, 2000);
+        }, function () {
             bltConsole.items.push({
                 id: bltConsole.internalId--, message: 'BLT Console Hub could not connect',
                 style: 'fail'

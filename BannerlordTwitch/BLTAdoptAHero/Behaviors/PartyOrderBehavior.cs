@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Party;
@@ -109,7 +110,8 @@ namespace BLTAdoptAHero
         // ─────────────────────────────────────────────
 
         public void RegisterOrder(Hero hero, MobileParty party, PartyOrderType type,
-            Settlement targetSettlement, int maxReissueAttempts, float expiryDays = 0f)
+            Settlement targetSettlement, int maxReissueAttempts, float expiryDays = 0f,
+            bool allowHostileSeizureWithoutFormalWar = false)
         {
             if (hero == null || party == null) return;
             CancelOrdersForParty(party.StringId, null, false);
@@ -127,7 +129,8 @@ namespace BLTAdoptAHero
                                          : 0,
                 MaxReissueAttempts = maxReissueAttempts,
                 ReissueAttempts = 0,
-                IsActive = true
+                IsActive = true,
+                AllowHostileSeizureWithoutFormalWar = allowHostileSeizureWithoutFormalWar
             });
         }
 
@@ -318,7 +321,7 @@ namespace BLTAdoptAHero
                 var target = order.TargetSettlementId != null
                     ? Settlement.Find(order.TargetSettlementId) : null;
 
-                if (!ValidateOrder(party, order.Type, target))
+                if (!ValidateOrder(party, order.Type, target, order.AllowHostileSeizureWithoutFormalWar))
                 {
                     NotifyHero(order, "Army order cancelled — conditions no longer valid.");
                     ExpireOrder(order, "Validation failed", false);
@@ -348,11 +351,12 @@ namespace BLTAdoptAHero
                     var target = order.TargetSettlementId != null ? Settlement.Find(order.TargetSettlementId) : null;
                     if (target == null) continue;
                     var hero = Hero.FindFirst(h => h.StringId == order.HeroId);
-                    if (hero?.Clan?.Kingdom == null) continue;
+                    var heroFaction = hero?.Clan?.Kingdom as IFaction ?? hero?.Clan?.MapFaction;
+                    if (heroFaction == null) continue;
                     var tgtFaction = target.OwnerClan?.Kingdom ?? target.OwnerClan?.MapFaction;
                     if (tgtFaction == null) continue;
-                    bool peace = (f1 == hero.Clan.Kingdom && f2 == tgtFaction)
-                              || (f2 == hero.Clan.Kingdom && f1 == tgtFaction);
+                    bool peace = (f1 == heroFaction && f2 == tgtFaction)
+                              || (f2 == heroFaction && f1 == tgtFaction);
                     if (peace)
                     {
                         NotifyHero(order, $"Peace declared with {tgtFaction.Name} — siege order cancelled.");
@@ -412,7 +416,9 @@ namespace BLTAdoptAHero
                              && x.TargetSettlementId == settlement.StringId).ToList())
                 {
                     var hero = Hero.FindFirst(h => h.StringId == o.HeroId);
-                    bool ours = hero?.Clan?.Kingdom != null && newOwner?.Clan?.Kingdom == hero.Clan.Kingdom;
+                    var heroFaction = hero?.Clan?.Kingdom as IFaction ?? hero?.Clan?.MapFaction;
+                    var newOwnerFaction = newOwner?.Clan?.Kingdom as IFaction ?? newOwner?.Clan?.MapFaction;
+                    bool ours = heroFaction != null && newOwnerFaction == heroFaction;
                     NotifyHero(o, ours
                         ? $"Your forces captured {settlement.Name}!"
                         : $"{settlement.Name} was taken by {newOwner?.Name.ToString() ?? "another faction"} — siege order released.");
@@ -443,7 +449,7 @@ namespace BLTAdoptAHero
                     var p = MobileParty.All.FirstOrDefault(x => x.StringId == order.PartyId);
                     if (p == null || !p.IsActive) continue;
                     var target = order.TargetSettlementId != null ? Settlement.Find(order.TargetSettlementId) : null;
-                    if (!ValidateOrder(p, order.Type, target)) continue;
+                    if (!ValidateOrder(p, order.Type, target, order.AllowHostileSeizureWithoutFormalWar)) continue;
                     IssueOrder(p, order.Type, target);
                     p.Ai.SetDoNotMakeNewDecisions(true);
                 }
@@ -587,6 +593,14 @@ namespace BLTAdoptAHero
                 if (landRatio >= 0f && landRatio < 0.5f) return false;
                 return true;
             }
+            catch (AccessViolationException ex)
+            {
+                Log.Trace($"[BLT] IsSettlementReachable navigation probe failed for {party?.StringId} -> {target?.StringId}: {ex.Message}");
+
+                // NavalDLC path probing can throw here for otherwise valid siege targets.
+                // Let fortification orders proceed and leave the final pathing decision to the game AI.
+                return target?.IsFortification == true;
+            }
             catch (Exception ex)
             {
                 Log.Error($"[BLT] IsSettlementReachable error: {ex}");
@@ -617,6 +631,11 @@ namespace BLTAdoptAHero
 
                 return false;
             }
+            catch (AccessViolationException ex)
+            {
+                Log.Trace($"[BLT] LandPartyNeedsWaterCrossing navigation probe failed for {party?.StringId} -> {target?.StringId}: {ex.Message}");
+                return false;   // safe default: land routing
+            }
             catch (Exception ex)
             {
                 Log.Error($"[BLT] LandPartyNeedsWaterCrossing error: {ex}");
@@ -632,7 +651,8 @@ namespace BLTAdoptAHero
         /// Validate that the prerequisites for (re-)issuing an order are still met.
         /// Allied siege joining is supported via BLTTreatyManager.
         /// </summary>
-        public static bool ValidateOrder(MobileParty party, PartyOrderType type, Settlement target)
+        public static bool ValidateOrder(MobileParty party, PartyOrderType type, Settlement target,
+            bool allowHostileSeizureWithoutFormalWar = false)
         {
             if (party.MapEvent != null && party.SiegeEvent == null) return false;
 
@@ -641,24 +661,19 @@ namespace BLTAdoptAHero
                 case PartyOrderType.Siege:
                     {
                         if (target == null || !target.IsFortification) return false;
-                        if (!party.MapFaction.IsAtWarWith(target.MapFaction)) return false;
+                        var targetFaction = target.OwnerClan?.Kingdom ?? target.OwnerClan?.MapFaction ?? target.MapFaction;
+                        if (targetFaction == null || targetFaction == party.MapFaction) return false;
+                        if (!party.MapFaction.IsAtWarWith(targetFaction)) return false;
                         if (party.BesiegedSettlement == target) return true;
                         if (target.IsUnderSiege)
                         {
                             var besiegerFaction = target.SiegeEvent?.BesiegerCamp?.MapFaction;
-                            Log.Info($"[BLT-VALIDATE] {party.StringId}: SIEGE — target is under siege by {besiegerFaction?.Name}");
 
                             if (besiegerFaction == null)
-                            {
-                                Log.Info($"[BLT-VALIDATE] {party.StringId}: SIEGE FALSE — besieger faction null");
                                 return false;
-                            }
 
                             if (besiegerFaction == party.MapFaction)
-                            {
-                                Log.Info($"[BLT-VALIDATE] {party.StringId}: SIEGE TRUE — same faction as besieger");
                                 return true;
-                            }
 
                             var besiegerK = besiegerFaction as Kingdom;
                             var partyK = party.MapFaction as Kingdom;
@@ -666,36 +681,18 @@ namespace BLTAdoptAHero
                             {
                                 var alliance = BLTTreatyManager.Current?.GetAlliance(partyK, besiegerK);
                                 bool besiegerAtWar = besiegerK.IsAtWarWith(target.MapFaction);
-                                Log.Info($"[BLT-VALIDATE] {party.StringId}: SIEGE kingdom check — " +
-                                         $"alliance={alliance != null} besiegerAtWar={besiegerAtWar} " +
-                                         $"partyK={partyK.Name} besiegerK={besiegerK.Name}");
-                                bool result = alliance != null && besiegerAtWar;
-                                Log.Info($"[BLT-VALIDATE] {party.StringId}: SIEGE {result} — kingdom alliance result");
-                                return result;
+                                return alliance != null && besiegerAtWar;
                             }
 
                             var besiegerC = besiegerFaction as Clan;
                             var clan = party.ActualClan;
                             if (besiegerC != null && clan != null && BLTClanDiplomacyBehavior.Current != null)
-                            {
-                                bool hasAlliance = BLTClanDiplomacyBehavior.Current.HasAlliance(clan, besiegerC);
-                                Log.Info($"[BLT-VALIDATE] {party.StringId}: SIEGE {hasAlliance} — clan alliance check " +
-                                         $"clan={clan.Name} besiegerClan={besiegerC.Name}");
-                                return hasAlliance;
-                            }
+                                return BLTClanDiplomacyBehavior.Current.HasAlliance(clan, besiegerC);
 
-                            Log.Info($"[BLT-VALIDATE] {party.StringId}: SIEGE FALSE — under siege but no alliance path matched. " +
-                                     $"besiegerFactionType={besiegerFaction.GetType().Name} " +
-                                     $"partyFactionType={party.MapFaction?.GetType().Name} " +
-                                     $"besiegerC={besiegerC?.Name} clan={clan?.Name} " +
-                                     $"diplomacyBehavior={BLTClanDiplomacyBehavior.Current != null}");
                             return false;
                         }
 
-                        bool noOtherSiege = party.BesiegedSettlement == null;
-                        Log.Info($"[BLT-VALIDATE] {party.StringId}: SIEGE {noOtherSiege} — no active siege on target, " +
-                                 $"partyBesiegedSettlement={party.BesiegedSettlement?.StringId}");
-                        return noOtherSiege;
+                        return party.BesiegedSettlement == null;
                     }
 
                 case PartyOrderType.Defend:
@@ -755,7 +752,10 @@ namespace BLTAdoptAHero
                 p = Campaign.Current.MobileParties
                         .FirstOrDefault(x => x?.StringId == order.PartyId && x.IsActive);
                 if (p != null)
+                {
+                    ReleaseSiegeStateIfNeeded(p, order, reason);
                     p.Ai.SetDoNotMakeNewDecisions(false);
+                }
             }
             catch (Exception ex)
             {
@@ -764,6 +764,73 @@ namespace BLTAdoptAHero
 
             if (notify && reason != null) NotifyHero(order, reason);
             _orders.Remove(order);
+        }
+
+        private static void ReleaseSiegeStateIfNeeded(MobileParty party, PartyOrderData order, string reason)
+        {
+            if (party == null || order?.Type != PartyOrderType.Siege) return;
+
+            try
+            {
+                var target = order.TargetSettlementId != null ? Settlement.Find(order.TargetSettlementId) : null;
+                var army = party.Army;
+                var leaderParty = army?.LeaderParty ?? party;
+                var besieged = party.BesiegedSettlement
+                               ?? leaderParty?.BesiegedSettlement
+                               ?? target;
+
+                if (besieged?.SiegeEvent != null)
+                {
+                    TryLiftSiege(leaderParty ?? party, besieged, reason);
+                    besieged.SiegeEvent?.BesiegerCamp?.CheckBesiegerPartiesAndMakeThemLeave();
+                }
+
+                if (army?.LeaderParty == party)
+                {
+                    army.ArmyType = Army.ArmyTypes.Patrolling;
+                    army.AiBehaviorObject = null;
+                }
+
+                var armyParties = army?.Parties?.AsEnumerable() ?? Enumerable.Empty<MobileParty>();
+                foreach (var member in armyParties.Concat(new[] { party }).Distinct())
+                {
+                    if (member == null || !member.IsActive) continue;
+                    try
+                    {
+                        member.Ai.SetDoNotMakeNewDecisions(false);
+                        member.SetMoveModeHold();
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Trace($"[BLT] ReleaseSiegeStateIfNeeded: could not reset {member.StringId}: {ex.Message}");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error($"[BLT] ReleaseSiegeStateIfNeeded error: {ex}");
+            }
+        }
+
+        private static void TryLiftSiege(MobileParty party, Settlement settlement, string reason)
+        {
+            if (party == null || settlement?.SiegeEvent == null) return;
+
+            try
+            {
+                var liftMethod = typeof(LiftSiegeAction).GetMethod(
+                    "ApplyInternal",
+                    BindingFlags.NonPublic | BindingFlags.Static);
+                liftMethod?.Invoke(null, new object[] { party, settlement });
+            }
+            catch (TargetInvocationException ex)
+            {
+                Log.Trace($"[BLT] TryLiftSiege skipped for {party.StringId} at {settlement.StringId}: {ex.GetBaseException().Message}");
+            }
+            catch (Exception ex)
+            {
+                Log.Trace($"[BLT] TryLiftSiege skipped for {party.StringId} at {settlement.StringId}: {ex.Message}");
+            }
         }
 
 
@@ -793,6 +860,7 @@ public class PartyOrderData
     public int MaxReissueAttempts { get; set; }
     public int ReissueAttempts { get; set; }
     public bool IsActive { get; set; }
+    public bool AllowHostileSeizureWithoutFormalWar { get; set; }
 
     public PartyOrderType Type
     {

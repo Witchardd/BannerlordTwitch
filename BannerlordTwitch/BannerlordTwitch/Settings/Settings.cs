@@ -76,6 +76,7 @@ namespace BannerlordTwitch
 
         public static Settings Load()
         {
+            DefaultSettings = LoadDefaultSettings();
             Settings settings = null;
             // Try loading settings from the active profile
             try
@@ -116,8 +117,19 @@ namespace BannerlordTwitch
 
             SettingsPostLoad(settings);
 
+            var commandCount = settings.Commands.Count;
+            var rewardCount = settings.Rewards.Count;
+            var globalConfigCount = settings.GlobalConfigs.Count;
             SettingsHelpers.CallInDepth<IUpdateFromDefault>(settings,
-                config => config.OnUpdateFromDefault(settings));
+                config => config.OnUpdateFromDefault(DefaultSettings ?? settings));
+            SettingsPostLoad(settings);
+
+            if (settings.Commands.Count != commandCount ||
+                settings.Rewards.Count != rewardCount ||
+                settings.GlobalConfigs.Count != globalConfigCount)
+            {
+                Save(settings);
+            }
 
             Log.Info($"Settings succesfully applied");
 
@@ -184,6 +196,25 @@ namespace BannerlordTwitch
             ActiveProfile = Profile;
         }
 #endif
+
+        private static Settings LoadDefaultSettings()
+        {
+            try
+            {
+                var defaultSettings = YamlHelpers.Deserialize<Settings>(File.ReadAllText(DefaultSettingsFileName));
+                if (defaultSettings != null)
+                {
+                    SettingsPostLoad(defaultSettings);
+                }
+
+                return defaultSettings;
+            }
+            catch (Exception ex)
+            {
+                Log.Exception($"Exception loading default settings from {DefaultSettingsFileName}: {ex.Message}", ex, noRethrow: true);
+                return null;
+            }
+        }
 
         private static void SettingsPostLoad(Settings settings)
         {

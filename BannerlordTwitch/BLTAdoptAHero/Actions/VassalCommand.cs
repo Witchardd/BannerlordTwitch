@@ -211,7 +211,7 @@ namespace BLTAdoptAHero.Actions
             }
             if (vassal.Age < 18)
             {
-                onFailure($"{childName} is too young");
+                onFailure("Target is too young to become a vassal");
                 return;
             }
             if (vassal.Spouse != null && vassal.Spouse.IsAdopted())
@@ -240,90 +240,98 @@ namespace BLTAdoptAHero.Actions
                 onFailure($"{childName} is busy");
                 return;
             }
-            if (vassal.Spouse == null)
+            try
             {
-                HeroFeatures.SpawnSpouse(vassal, vassal.Culture);
-            }
-            if (vassal.GovernorOf != null)
-            {
-                ChangeGovernorAction.RemoveGovernorOf(vassal);
-            }
-            if (vassal.PartyBelongedTo != null)
-            {
-                var oldParty = vassal.PartyBelongedTo;
-                bool wasLeader = oldParty.LeaderHero == vassal;
-                oldParty.MemberRoster.RemoveTroop(vassal.CharacterObject, 1, default(UniqueTroopDescriptor), 0);
-                MakeHeroFugitiveAction.Apply(vassal, false);
-                if (wasLeader && oldParty.IsLordParty)
-                    DisbandPartyAction.StartDisband(oldParty);
-            }
-            var fullClanName = $"[Vassal] {setname}";
-            var newClan = Clan.CreateClan(fullClanName);
-            newClan.ChangeClanName(new TextObject(fullClanName), new TextObject(fullClanName));
-            newClan.Culture = vassal.Culture;
-            newClan.Banner = Banner.CreateOneColoredBannerWithOneIcon(adoptedHero.Clan.Banner.GetPrimaryColor(), adoptedHero.Clan.Banner.GetFirstIconColor(), -1);
-            newClan.SetInitialHomeSettlement(Settlement.All.SelectRandom());
-            vassal.Clan = newClan;
-            if (vassal.Spouse != null)
-            {
-                if (vassal.Spouse.GovernorOf != null)
+                if (vassal.Spouse == null)
                 {
-                    ChangeGovernorAction.RemoveGovernorOf(vassal.Spouse);
+                    HeroFeatures.SpawnSpouse(vassal, vassal.Culture);
                 }
-                if (vassal.Spouse.PartyBelongedTo != null)
+                if (vassal.GovernorOf != null)
                 {
-                    var oldParty = vassal.Spouse.PartyBelongedTo;
-                    bool wasLeader = oldParty.LeaderHero == vassal.Spouse;
-                    oldParty.MemberRoster.RemoveTroop(vassal.Spouse.CharacterObject, 1, default(UniqueTroopDescriptor), 0);
-                    MakeHeroFugitiveAction.Apply(vassal.Spouse, false);
+                    ChangeGovernorAction.RemoveGovernorOf(vassal);
+                }
+                if (vassal.PartyBelongedTo != null)
+                {
+                    var oldParty = vassal.PartyBelongedTo;
+                    bool wasLeader = oldParty.LeaderHero == vassal;
+                    oldParty.MemberRoster.RemoveTroop(vassal.CharacterObject, 1, default(UniqueTroopDescriptor), 0);
+                    MakeHeroFugitiveAction.Apply(vassal, false);
                     if (wasLeader && oldParty.IsLordParty)
                         DisbandPartyAction.StartDisband(oldParty);
                 }
-                vassal.Spouse.Clan = newClan;
-            }
-            if (vassal.Children.Count > 0)
-            {
-                foreach (Hero child in vassal.Children)
+                var fullClanName = $"[Vassal] {setname}";
+                var newClan = Clan.CreateClan(fullClanName);
+                newClan.ChangeClanName(new TextObject(fullClanName), new TextObject(fullClanName));
+                newClan.Culture = vassal.Culture;
+                newClan.Banner = Banner.CreateOneColoredBannerWithOneIcon(adoptedHero.Clan.Banner.GetPrimaryColor(), adoptedHero.Clan.Banner.GetFirstIconColor(), -1);
+                newClan.SetInitialHomeSettlement(Settlement.All.SelectRandom());
+                vassal.Clan = newClan;
+                if (vassal.Spouse != null)
                 {
-                    if (child.GovernorOf != null)
+                    if (vassal.Spouse.GovernorOf != null)
                     {
-                        ChangeGovernorAction.RemoveGovernorOf(child);
+                        ChangeGovernorAction.RemoveGovernorOf(vassal.Spouse);
                     }
-                    if (child.PartyBelongedTo != null)
+                    if (vassal.Spouse.PartyBelongedTo != null)
                     {
-                        var oldParty = child.PartyBelongedTo;
-                        bool wasLeader = oldParty.LeaderHero == child;
-                        oldParty.MemberRoster.RemoveTroop(child.CharacterObject, 1, default(UniqueTroopDescriptor), 0);
-                        MakeHeroFugitiveAction.Apply(child, false);
+                        var oldParty = vassal.Spouse.PartyBelongedTo;
+                        bool wasLeader = oldParty.LeaderHero == vassal.Spouse;
+                        oldParty.MemberRoster.RemoveTroop(vassal.Spouse.CharacterObject, 1, default(UniqueTroopDescriptor), 0);
+                        MakeHeroFugitiveAction.Apply(vassal.Spouse, false);
                         if (wasLeader && oldParty.IsLordParty)
                             DisbandPartyAction.StartDisband(oldParty);
                     }
-                    child.Clan = newClan;
+                    vassal.Spouse.Clan = newClan;
                 }
+                if (vassal.Children.Count > 0)
+                {
+                    foreach (Hero child in vassal.Children)
+                    {
+                        if (child.GovernorOf != null)
+                        {
+                            ChangeGovernorAction.RemoveGovernorOf(child);
+                        }
+                        if (child.PartyBelongedTo != null)
+                        {
+                            var oldParty = child.PartyBelongedTo;
+                            bool wasLeader = oldParty.LeaderHero == child;
+                            oldParty.MemberRoster.RemoveTroop(child.CharacterObject, 1, default(UniqueTroopDescriptor), 0);
+                            MakeHeroFugitiveAction.Apply(child, false);
+                            if (wasLeader && oldParty.IsLordParty)
+                                DisbandPartyAction.StartDisband(oldParty);
+                        }
+                        child.Clan = newClan;
+                    }
+                }
+                var tierModel = Campaign.Current.Models.ClanTierModel;
+                newClan.AddRenown(tierModel.GetRequiredRenownForTier(tierModel.CompanionToLordClanStartingTier));
+                newClan.SetLeader(vassal);
+                newClan.IsNoble = true;
+                vassal.Gold += 50000;
+                if (adoptedHero.Clan.Kingdom != null)
+                {
+                    AdoptedHeroFlags._allowKingdomMove = true;
+                    if (adoptedHero.Clan.IsUnderMercenaryService)
+                        ChangeKingdomAction.ApplyByJoinFactionAsMercenary(newClan, adoptedHero.Clan.Kingdom);
+                    else
+                        ChangeKingdomAction.ApplyByJoinToKingdom(newClan, adoptedHero.Clan.Kingdom);
+                    AdoptedHeroFlags._allowKingdomMove = false;
+                }
+                CampaignEventDispatcher.Instance.OnClanCreated(newClan, false);
+                ChangeRelationAction.ApplyRelationChangeBetweenHeroes(adoptedHero, vassal, 100, false);
+
+                // Register the vassal with the VassalBehavior
+                VassalBehavior.Current?.RegisterVassal(newClan, adoptedHero.Clan);
+
+                BLTAdoptAHeroCampaignBehavior.Current.ChangeHeroGold(adoptedHero, -settings.VassalPrice, true);
+                string response = $"Vassal created by {adoptedHero.FirstName}: {newClan.Name}";
+                Log.LogFeedResponse(response);
             }
-            var tierModel = Campaign.Current.Models.ClanTierModel;
-            newClan.AddRenown(tierModel.GetRequiredRenownForTier(tierModel.CompanionToLordClanStartingTier));
-            newClan.SetLeader(vassal);
-            newClan.IsNoble = true;
-            vassal.Gold += 50000;
-            if (adoptedHero.Clan.Kingdom != null)
+            catch (Exception ex)
             {
-                AdoptedHeroFlags._allowKingdomMove = true;
-                if (adoptedHero.Clan.IsUnderMercenaryService)
-                    ChangeKingdomAction.ApplyByJoinFactionAsMercenary(newClan, adoptedHero.Clan.Kingdom);
-                else
-                    ChangeKingdomAction.ApplyByJoinToKingdom(newClan, adoptedHero.Clan.Kingdom);
-                AdoptedHeroFlags._allowKingdomMove = false;
+                Log.Trace($"[BLT] CreateVassalCommand failed for {adoptedHero?.StringId} -> {vassal?.StringId}: {ex.Message}");
+                onFailure("Could not create vassal");
             }
-            CampaignEventDispatcher.Instance.OnClanCreated(newClan, false);
-            ChangeRelationAction.ApplyRelationChangeBetweenHeroes(adoptedHero, vassal, 100, false);
-
-            // Register the vassal with the VassalBehavior
-            VassalBehavior.Current?.RegisterVassal(newClan, adoptedHero.Clan);
-
-            BLTAdoptAHeroCampaignBehavior.Current.ChangeHeroGold(adoptedHero, -settings.VassalPrice, true);
-            string response = $"Vassal created by {adoptedHero.FirstName}: {newClan.Name}";
-            Log.LogFeedResponse(response);
         }
 
         private void RenameVassalCommand(Settings settings, Hero adoptedHero, string args, Action<string> onSuccess, Action<string> onFailure)

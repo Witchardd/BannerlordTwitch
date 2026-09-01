@@ -128,17 +128,17 @@ namespace BLTAdoptAHero.Actions
 
             try
             {
-                // Deduct gold cost
-                if (settings.GoldCost > 0)
-                {
-                    BLTAdoptAHeroCampaignBehavior.Current.ChangeHeroGold(adoptedHero, -settings.GoldCost, true);
-                }
-
                 // Equip the item to all matching slots (no stat comparison - user choice)
                 int slotsEquipped = EquipCustomItemToAllSlots(adoptedHero, itemToEquip.Value);
 
                 if (slotsEquipped > 0)
                 {
+                    // Only charge after the item was actually equipped.
+                    if (settings.GoldCost > 0)
+                    {
+                        BLTAdoptAHeroCampaignBehavior.Current.ChangeHeroGold(adoptedHero, -settings.GoldCost, true);
+                    }
+
                     string itemName = RewardHelpers.GetItemNameAndModifiers(itemToEquip.Value);
                     string message = slotsEquipped == 1
                         ? "{=EquipCustomSuccess}Equipped {itemName}!"
@@ -160,8 +160,8 @@ namespace BLTAdoptAHero.Actions
             }
             catch (Exception ex)
             {
-                onFailure($"Failed to equip item: {ex.Message}");
-                Log.Error($"EquipCustomItem error: {ex}");
+                onFailure("{=EquipCustomFailed}Could not equip that custom item.".Translate());
+                Log.Trace($"EquipCustomItem failed for {context.UserName}: {ex.GetBaseException().Message}");
             }
         }
 
@@ -174,7 +174,8 @@ namespace BLTAdoptAHero.Actions
             {
                 var item = customItems[i];
                 string itemName = RewardHelpers.GetItemNameAndModifiers(item);
-                sb.AppendLine($"{i + 1}. {itemName} ({item.Item.ItemType})");
+                string itemType = item.Item != null ? item.Item.ItemType.ToString() : "{=EquipCustomUnknownItemType}Unknown".Translate();
+                sb.AppendLine($"{i + 1}. {itemName} ({itemType})");
             }
 
             sb.AppendLine();
@@ -197,14 +198,23 @@ namespace BLTAdoptAHero.Actions
             // Search by name (case-insensitive, partial match)
             searchTerm = searchTerm.ToLower();
             return customItems.FirstOrDefault(item =>
-                item.GetModifiedItemName().ToString().ToLower().Contains(searchTerm));
+            {
+                string itemName = item.GetModifiedItemName()?.ToString();
+                return !string.IsNullOrWhiteSpace(itemName) && itemName.ToLower().Contains(searchTerm);
+            });
         }
 
         private int EquipCustomItemToAllSlots(Hero hero, EquipmentElement customItem)
         {
+            if (hero == null || customItem.Item == null)
+                return 0;
+
             int slotsEquipped = 0;
             var equipment = hero.BattleEquipment;
             var heroClass = hero.GetClass();
+
+            if (equipment == null || heroClass?.IndexedSlots == null)
+                return 0;
 
             // Get indexed slots from hero's class (tuple of index and type)
             var indexedSlots = heroClass.IndexedSlots;
@@ -219,7 +229,7 @@ namespace BLTAdoptAHero.Actions
 
                 // If slot is empty OR has same item type, equip the custom item
                 // No stat comparison - this is a manual user choice
-                if (currentItem.IsEmpty || currentItem.Item.ItemType == customItem.Item.ItemType)
+                if (currentItem.IsEmpty || currentItem.Item != null && currentItem.Item.ItemType == customItem.Item.ItemType)
                 {
                     equipment[slotIndex] = customItem;
                     slotsEquipped++;
@@ -231,7 +241,7 @@ namespace BLTAdoptAHero.Actions
 
         private bool IsItemCompatibleWithSlot(ItemObject item, EquipmentType slotType)
         {
-            if (slotType == EquipmentType.None)
+            if (item == null || slotType == EquipmentType.None)
                 return false;
 
             // For weapons, we need to check the specific weapon class

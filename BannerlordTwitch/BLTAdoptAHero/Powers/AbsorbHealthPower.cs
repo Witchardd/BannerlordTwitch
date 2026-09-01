@@ -51,6 +51,11 @@ namespace BLTAdoptAHero.Powers
         private void OnDoDamage(Agent agent, Agent victimAgent,
             BLTHeroPowersMissionBehavior.RegisterBlowParams blowParams)
         {
+            if (!AddDamagePower.IsAgentUsable(agent))
+            {
+                return;
+            }
+
             if (MaxAbsorb > 0)
             {
                 agent.Health = Math.Min(agent.HealthLimit,

@@ -333,6 +333,7 @@
     <Compile Include="Actions\CampaignInfo.cs" />
     <Compile Include="Actions\BattleInfo.cs" />
     <Compile Include="Actions\CampaignLogs.cs" />
+    <Compile Include="Actions\DashboardCommand.cs" />
     <Compile Include="Actions\VassalCommand.cs" />
     <Compile Include="Actions\FormationCommand.cs" />
     <Compile Include="Actions\EquipCustomItem.cs" />
@@ -426,6 +427,7 @@
     <Compile Include="IndependentsOverhaul\BLTClanArmyBehavior.cs" />
     <Compile Include="IndependentsOverhaul\BLTClanDiplomacyBehavior.cs" />
     <Compile Include="Models\BLTUpgradeModels.cs" />
+    <Compile Include="Overlay\CampaignDashboard\CampaignDashboardHub.cs" />
     <Compile Include="Overlay\CampaignMap\MapHub.cs" />
     <Compile Include="Overlay\MissionInfo\MissionInfo.cs" />
     <Compile Include="Overlay\Tournament\Tournament.cs" />

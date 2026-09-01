@@ -60,6 +60,11 @@ namespace BLTAdoptAHero.Powers
 
         private void OnTakeDamage(Agent agent, Agent attackerAgent, BLTHeroPowersMissionBehavior.RegisterBlowParams blowParams)
         {
+            if (!AddDamagePower.IsAgentUsable(agent))
+            {
+                return;
+            }
+
             AddDamagePower.ApplyDamageEffects(agent, blowParams, ArmorToIgnorePercent, DamageModifierPercent,
                 DamageToAdd, AddHitBehavior, RemoveHitBehavior);
         }

@@ -1,0 +1,12 @@
+{
+  "mode": "quick",
+  "originUrl": "http://localhost:8087",
+  "dashboardPath": "/dashboard.html",
+  "cloudflaredPath": "C:\\Program Files (x86)\\cloudflared\\cloudflared.exe",
+  "namedTunnel": {
+    "publicUrl": "https://dashboard.example.com/dashboard.html",
+    "token": "",
+    "tunnelName": "",
+    "configPath": ""
+  }
+}

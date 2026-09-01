@@ -251,6 +251,22 @@ namespace BLTAdoptAHero.Actions
                     BLTAdoptAHeroModule.CommonConfig.ProsperityMultiplier);
             }
 
+            return ApplySettlementTaxUpgrades(settlement, income);
+        }
+
+        internal static int ApplySettlementTaxUpgrades(Settlement settlement, int baseIncome)
+        {
+            var upgrades = UpgradeBehavior.Current;
+            if (settlement == null || upgrades == null)
+                return baseIncome;
+
+            int income = baseIncome;
+            income += upgrades.GetTotalTaxBonus(settlement, income);
+
+            float taxPercent = upgrades.GetTotalTaxPercent(settlement, income);
+            if (taxPercent != 0f)
+                income += (int)(income * (taxPercent / 100f));
+
             return income;
         }
 

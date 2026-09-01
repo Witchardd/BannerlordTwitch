@@ -642,6 +642,7 @@
     <Compile Include="Localization\Naming.cs" />
     <Compile Include="Models\BLTAgentStatCalculateModel.cs" />
     <Compile Include="Overlay\BLTOverlay.cs" />
+    <Compile Include="Overlay\DashboardTunnelService.cs" />
     <Compile Include="Actions\ICommandHandler.cs" />
     <Compile Include="Actions\IRewardHandler.cs" />
     <Compile Include="Actions\ActionHandlerBase.cs" />
@@ -857,6 +858,9 @@
     <Content Include="_Module\ModuleData\Languages\TR\strings-powers-TR.xml" />
     <Content Include="_Module\ModuleData\Languages\TR\strings-rewards-TR.xml" />
     <Content Include="_Module\web\index-template.html" />
+    <Content Include="_Module\web\dashboard.css" />
+    <Content Include="_Module\web\dashboard.html" />
+    <Content Include="_Module\web\dashboard.js" />
     <Content Include="_Module\web\Scripts\jquery-1.6.4-vsdoc.js" />
     <Content Include="_Module\web\Scripts\jquery-1.6.4.js" />
     <Content Include="_Module\web\Scripts\jquery-1.6.4.min.js" />

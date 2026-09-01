@@ -55,19 +55,22 @@ namespace BLTAdoptAHero.Powers
         private void OnTakeDamage(Agent agent, Agent attackerAgent, BLTHeroPowersMissionBehavior.RegisterBlowParams blowParams)
         {
             int damage = (int)(blowParams.blow.InflictedDamage * ReflectPercent / 100f) + DamageToAdd;
-            if (damage > 0 && attackerAgent != null && attackerAgent != agent)
+            if (damage > 0
+                && AddDamagePower.IsAgentUsable(agent)
+                && AddDamagePower.IsAgentUsable(attackerAgent)
+                && attackerAgent != agent)
             {
                 var blow = new Blow(agent.Index)
                 {
                     AttackType = attackerAgent.IsMount ? AgentAttackType.Collision : AgentAttackType.Standard,
                     DamageType = attackerAgent.IsMount ? DamageTypes.Blunt : blowParams.blow.DamageType,
-                    BoneIndex = agent.Monster.ThoraxLookDirectionBoneIndex,
-                    GlobalPosition = agent.Position,
+                    BoneIndex = attackerAgent.Monster?.ThoraxLookDirectionBoneIndex ?? sbyte.MinValue,
+                    GlobalPosition = attackerAgent.Position,
                     BlowFlag = HitBehavior.AddFlags(agent, BlowFlags.None),
                     BaseMagnitude = 0f,
                     InflictedDamage = damage,
-                    SwingDirection = agent.LookDirection.NormalizedCopy(),
-                    Direction = agent.LookDirection,
+                    SwingDirection = attackerAgent.LookDirection.NormalizedCopy(),
+                    Direction = attackerAgent.LookDirection,
                     DamageCalculated = true,
                     WeaponRecord = new() { AffectorWeaponSlotOrMissileIndex = -1 },
                 };

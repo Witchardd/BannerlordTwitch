@@ -39,6 +39,11 @@ namespace BLTAdoptAHero.Powers
         #region Private Implementation
         private void OnAgentBuild(Agent agent)
         {
+            if (!AddDamagePower.IsAgentUsable(agent))
+            {
+                return;
+            }
+
             agent.BaseHealthLimit *= HealthModifierPercent / 100f;
             agent.HealthLimit *= HealthModifierPercent / 100f;
             agent.Health *= HealthModifierPercent / 100f;

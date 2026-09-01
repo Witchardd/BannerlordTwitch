@@ -17,7 +17,7 @@
             renderMap(mapData);
         };
 
-        $.connection.hub.start().done(() => {
+        BLTOverlay.startHub(() => {
             console.log('Campaign Map Hub connected');
             isConnected = true;
             mapHub.server.refresh();

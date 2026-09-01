@@ -1,4 +1,5 @@
 ﻿using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using BannerlordTwitch.Util;
 using Microsoft.Owin.Logging;
@@ -29,6 +30,11 @@ namespace BLTOverlay
                 {
                     return true;
                 }
+                string message = formatter(state, exception);
+                if (ShouldIgnore(message, exception))
+                {
+                    return true;
+                }
                 var level = eventType switch
                 {
                     TraceEventType.Critical => Log.Level.Critical,
@@ -37,8 +43,29 @@ namespace BLTOverlay
                     TraceEventType.Information => Log.Level.Information,
                     _ => Log.Level.Trace
                 };
-                Log.LogMessage(level, $"[{name}]" + formatter(state, exception));
+                Log.LogMessage(level, $"[{name}]" + message);
                 return true;
+            }
+
+            private bool ShouldIgnore(string message, Exception exception)
+            {
+                if (string.IsNullOrWhiteSpace(message))
+                {
+                    return false;
+                }
+
+                bool isListenerDisconnect =
+                    name?.IndexOf("OwinHttpListener", StringComparison.OrdinalIgnoreCase) >= 0
+                    && message.IndexOf("The specified network name is no longer available", StringComparison.OrdinalIgnoreCase) >= 0;
+
+                if (!isListenerDisconnect)
+                {
+                    return false;
+                }
+
+                return exception is Win32Exception
+                    || exception?.GetBaseException() is Win32Exception
+                    || message.IndexOf("Win32Exception", StringComparison.OrdinalIgnoreCase) >= 0;
             }
         }
     }

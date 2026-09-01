@@ -19,6 +19,7 @@ using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Party.PartyComponents;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
+using Helpers;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
@@ -53,12 +54,13 @@ namespace BLTAdoptAHero.Actions
          CategoryOrder("Rename", 3),
          CategoryOrder("Stats", 4),
          CategoryOrder("Party", 5),
-         CategoryOrder("Leave", 6),
+         CategoryOrder("Army", 6),
+         CategoryOrder("Leave", 7),
          //CategoryOrder("Disband", 6),
-         CategoryOrder("Buy Noble Title", 7),
-         CategoryOrder("Edit Banner", 8),
-         CategoryOrder("Ship", 9),
-         CategoryOrder("Home", 10)]
+         CategoryOrder("Buy Noble Title", 8),
+         CategoryOrder("Edit Banner", 9),
+         CategoryOrder("Ship", 10),
+         CategoryOrder("Home", 11)]
         private class Settings : IDocumentable
         {
             [LocDisplayName("{=pYjIUlTE}Enabled"),
@@ -145,6 +147,36 @@ namespace BLTAdoptAHero.Actions
              PropertyOrder(2), UsedImplicitly]
             public bool FiefsEnabled { get; set; } = true;
 
+            [LocDisplayName("Enabled"),
+             LocCategory("Army", "Army"),
+             LocDescription("Enable !clan army commands for independent BLT clans and their member parties."),
+             PropertyOrder(1), UsedImplicitly]
+            public bool ArmyEnabled { get; set; } = true;
+
+            [LocDisplayName("Gold Cost"),
+             LocCategory("Army", "Army"),
+             LocDescription("Gold cost to create a clan army made from the leader party plus available clan member parties."),
+             PropertyOrder(2), UsedImplicitly]
+            public int ArmyPrice { get; set; } = 50000;
+
+            [LocDisplayName("Max Re-issue Attempts"),
+             LocCategory("Army", "Army"),
+             LocDescription("How many times BLT silently re-issues a drifting clan army order before releasing it."),
+             PropertyOrder(3), UsedImplicitly]
+            public int ArmyMaxReissueAttempts { get; set; } = 5;
+
+            [LocDisplayName("Army Order Expiry (Days)"),
+             LocCategory("Army", "Army"),
+             LocDescription("In-game days before a clan army order auto-expires. 0 = no expiry."),
+             PropertyOrder(4), UsedImplicitly]
+            public float ArmyOrderExpiryDays { get; set; } = 0f;
+
+            [LocDisplayName("Allow Hostile Seizure Without Formal War"),
+             LocCategory("Army", "Army"),
+             LocDescription("Allow !clan army siege to target non-allied fortifications even when no formal war exists."),
+             PropertyOrder(5), UsedImplicitly]
+            public bool AllowHostileSeizureWithoutFormalWar { get; set; } = false;
+
             [LocDisplayName("{=dvp0XkiR}Leave"),
              LocCategory("Leave", "{=dvp0XkiR}Leave"),
              LocDescription("Allow BLTs to leave their clan.   WARNING: Leaving will turn their character into a wanderer, and they may have to buy their Nobility back!"),
@@ -208,6 +240,8 @@ namespace BLTAdoptAHero.Actions
                     EnabledCommands = EnabledCommands.Append("{=mlayrmHr}Stats, ".Translate());
                 if (FiefsEnabled)
                     EnabledCommands = EnabledCommands.Append("{=7XUApUQM}Fiefs, ".Translate());
+                if (ArmyEnabled)
+                    EnabledCommands = EnabledCommands.Append("Army, ");
                 if (LeaveEnabled)
                     EnabledCommands = EnabledCommands.Append("{=dvp0XkiR}Leave, ".Translate());
                 //if (DisbandEnabled)
@@ -248,6 +282,15 @@ namespace BLTAdoptAHero.Actions
                                     "Rename Config: " +
                                     "</strong>" +
                                     "Price={price}{icon}".Translate(("price", RenamePrice.ToString()), ("icon", Naming.Gold)));
+                if (ArmyEnabled)
+                {
+                    generator.Value("<strong>Army Commands:</strong> !clan army create / status / patrol [fief] / siege [fief] / recall / release / disband");
+                    generator.Value("<strong>Army Config: </strong>" +
+                                    "Price={price}{icon}, ".Translate(("price", ArmyPrice.ToString()), ("icon", Naming.Gold)) +
+                                    $"Max Re-issue Attempts={ArmyMaxReissueAttempts}, " +
+                                    $"Order Expiry Days={ArmyOrderExpiryDays}, " +
+                                    $"Hostile Seizure Without Formal War={AllowHostileSeizureWithoutFormalWar}");
+                }
                 if (BuyTitleEnabled)
                     generator.Value("<strong>" +
                                     "Buy Noble Title Config: " +
@@ -333,6 +376,7 @@ namespace BLTAdoptAHero.Actions
             string statsCommand = "{=VB2W7FoL}stats".Translate();
             string partyCommand = "{=iXrUl79z}party".Translate();
             string fiefsCommand = "{=D909bAhX}fiefs".Translate();
+            string armyCommand = "army";
             string leaveCommand = "{=0oxt9iXm}leave".Translate();
             //string disbandCommand = "{=TESTING}disband".Translate();
             string buytitleCommand = "{=jk3WfmjK}buy title".Translate();
@@ -359,6 +403,9 @@ namespace BLTAdoptAHero.Actions
                     break;
                 case var _ when command.ToLower() == partyCommand:
                     HandlePartyCommand(settings, adoptedHero, onSuccess, onFailure);
+                    break;
+                case var _ when command.ToLower() == armyCommand:
+                    HandleArmyCommand(settings, adoptedHero, desiredName, onSuccess, onFailure);
                     break;
                 case var _ when command.ToLower() == fiefsCommand:
                     HandleFiefsCommand(settings, adoptedHero, onSuccess, onFailure);
@@ -401,7 +448,7 @@ namespace BLTAdoptAHero.Actions
                     HandleHomeCommand(settings, adoptedHero, desiredName, onSuccess, onFailure);
                     break;
                 default:
-                    onFailure("{=pkzDqw18}Invalid or empty clan action, try (join/create/lead/rename/stats/party/fiefs/leave/buy title/banner/ship/home)".Translate());
+                    onFailure("{=pkzDqw18}Invalid or empty clan action, try (join/create/lead/rename/stats/party/army/fiefs/leave/buy title/banner/ship/home)".Translate());
                     break;
             }
         }
@@ -796,6 +843,394 @@ namespace BLTAdoptAHero.Actions
             string partyString = partyStats.ToString().TrimEnd('|', ' ');
 
             onSuccess(partyString);
+        }
+
+        private void HandleArmyCommand(Settings settings, Hero adoptedHero, string desiredName,
+            Action<string> onSuccess, Action<string> onFailure)
+        {
+            if (!settings.ArmyEnabled) { onFailure("Clan army commands are disabled"); return; }
+            if (adoptedHero.Clan == null) { onFailure("{=yPeUCq8t}You are not in a clan".Translate()); return; }
+            if (adoptedHero.Clan.Kingdom != null)
+            {
+                onFailure("Use !party army while serving a kingdom");
+                return;
+            }
+            if (adoptedHero.Clan.Leader.IsHumanPlayerCharacter)
+            {
+                onFailure("Cannot manage clan armies in the player's clan");
+                return;
+            }
+            if (adoptedHero.IsPrisoner) { onFailure("You are a prisoner"); return; }
+
+            var leaderParty = GetHeroLeaderParty(adoptedHero);
+            if (leaderParty == null || leaderParty.LeaderHero != adoptedHero)
+            {
+                onFailure("You must be leading a party");
+                return;
+            }
+
+            var parts = (desiredName ?? string.Empty)
+                .Split(new[] { ' ' }, 2, StringSplitOptions.RemoveEmptyEntries);
+            var sub = parts.Length > 0 ? parts[0].ToLowerInvariant() : string.Empty;
+            var arg = parts.Length > 1 ? parts[1].Trim() : string.Empty;
+
+            if (string.IsNullOrEmpty(sub))
+            {
+                onFailure("Specify: create / status / patrol / siege / recall / release / disband");
+                return;
+            }
+
+            switch (sub)
+            {
+                case "create":
+                    ClanArmyCreate(settings, adoptedHero, leaderParty, onSuccess, onFailure);
+                    break;
+                case "status":
+                    ClanArmyStatus(adoptedHero, leaderParty, onSuccess, onFailure);
+                    break;
+                case "disband":
+                    ClanArmyDisband(leaderParty, onSuccess, onFailure);
+                    break;
+                case "release":
+                    ClanArmyRelease(leaderParty, onSuccess, onFailure);
+                    break;
+                case "recall":
+                    ClanArmyRecall(settings, adoptedHero, leaderParty, onSuccess, onFailure);
+                    break;
+                case "patrol":
+                    ClanArmyPatrol(settings, adoptedHero, leaderParty, arg, onSuccess, onFailure);
+                    break;
+                case "siege":
+                    ClanArmySiege(settings, adoptedHero, leaderParty, arg, onSuccess, onFailure);
+                    break;
+                default:
+                    onFailure("Specify: create / status / patrol / siege / recall / release / disband");
+                    break;
+            }
+        }
+
+        private void ClanArmyCreate(Settings settings, Hero adoptedHero, MobileParty leaderParty,
+            Action<string> onSuccess, Action<string> onFailure)
+        {
+            if (leaderParty.MapEvent != null) { onFailure("Your party is in combat"); return; }
+            if (GetLedArmy(leaderParty) != null) { onFailure("Clan army already active"); return; }
+
+            var memberParties = GetAvailableClanMemberParties(adoptedHero.Clan, leaderParty);
+            if (memberParties.Count == 0)
+            {
+                onFailure("No available clan member parties found. Try !party commands instead.");
+                return;
+            }
+
+            if (BLTAdoptAHeroCampaignBehavior.Current.GetHeroGold(adoptedHero) < settings.ArmyPrice)
+            {
+                onFailure(Naming.NotEnoughGold(settings.ArmyPrice, BLTAdoptAHeroCampaignBehavior.Current.GetHeroGold(adoptedHero)));
+                return;
+            }
+
+            foreach (var party in memberParties)
+            {
+                if (party?.StringId == null) continue;
+                PartyOrderBehavior.Current?.CancelOrdersForParty(party.StringId, null, false);
+                try { party.Ai.SetDoNotMakeNewDecisions(false); }
+                catch (Exception ex) { Log.Error($"[BLT] ClanArmyCreate: AI unlock failed for {party.Name}: {ex}"); }
+            }
+
+            var nav = leaderParty.IsCurrentlyAtSea ? MobileParty.NavigationType.Naval : MobileParty.NavigationType.Default;
+            var gather = SettlementHelper.FindNearestSettlementToMobileParty(leaderParty, nav)
+                         ?? adoptedHero.HomeSettlement
+                         ?? adoptedHero.CurrentSettlement;
+            if (gather == null)
+            {
+                onFailure("No suitable gathering point found");
+                return;
+            }
+
+            BLTAdoptAHeroCampaignBehavior.Current.ChangeHeroGold(adoptedHero, -settings.ArmyPrice, true);
+            var army = BLTClanArmyBehavior.CreateClanArmy(
+                adoptedHero,
+                gather,
+                Army.ArmyTypes.Patrolling,
+                memberParties.ToMBList());
+
+            if (army == null)
+            {
+                BLTAdoptAHeroCampaignBehavior.Current.ChangeHeroGold(adoptedHero, settings.ArmyPrice, false);
+                onFailure("Clan army creation failed");
+                return;
+            }
+
+            onSuccess($"Clan army created with {memberParties.Count} clan member parties");
+        }
+
+        private void ClanArmyStatus(Hero adoptedHero, MobileParty leaderParty,
+            Action<string> onSuccess, Action<string> onFailure)
+        {
+            var army = GetLedArmy(leaderParty);
+            if (army == null) { onFailure("No active clan army"); return; }
+
+            var sb = new StringBuilder();
+            sb.Append($"Clan Army: {army.Name} | Str: {(int)army.EstimatedStrength} | ");
+            sb.Append($"{army.TotalHealthyMembers} troops / {army.LeaderPartyAndAttachedPartiesCount} parties | ");
+            sb.Append($"Cohesion: {(int)army.Cohesion}");
+            sb.Append($" | {leaderParty.DefaultBehavior} → {leaderParty.TargetSettlement?.Name?.ToString() ?? leaderParty.TargetParty?.Name?.ToString() ?? "—"}");
+
+            var order = PartyOrderBehavior.Current?.GetActiveOrder(leaderParty.StringId);
+            if (order != null)
+                sb.Append($" | Order: {order.Type} ({order.ReissueAttempts}/{order.MaxReissueAttempts} re-issues)");
+
+            onSuccess(sb.ToString());
+        }
+
+        private void ClanArmyDisband(MobileParty leaderParty,
+            Action<string> onSuccess, Action<string> onFailure)
+        {
+            var army = GetLedArmy(leaderParty);
+            if (army == null) { onFailure("No active clan army"); return; }
+            if (leaderParty.MapEvent != null) { onFailure("Your clan army is in combat"); return; }
+
+            PartyOrderBehavior.Current?.CancelOrdersForParty(leaderParty.StringId, null, false);
+            if (!TryDisbandClanArmySafely(army, leaderParty, onFailure))
+                return;
+            onSuccess("Clan army disbanded");
+        }
+
+        private void ClanArmyRelease(MobileParty leaderParty,
+            Action<string> onSuccess, Action<string> onFailure)
+        {
+            var army = GetLedArmy(leaderParty);
+            if (army == null) { onFailure("No active clan army"); return; }
+            if (PartyOrderBehavior.Current == null)
+            {
+                onFailure("Order system not initialized");
+                return;
+            }
+            if (!PartyOrderBehavior.Current.HasActiveOrder(leaderParty.StringId))
+            {
+                onSuccess($"{army.Name} has no active order");
+                return;
+            }
+
+            PartyOrderBehavior.Current.CancelOrdersForParty(leaderParty.StringId, null, false);
+            try { leaderParty.Ai.SetDoNotMakeNewDecisions(false); }
+            catch (Exception ex) { Log.Error($"[BLT] ClanArmyRelease: AI unlock failed for {leaderParty.Name}: {ex}"); }
+            onSuccess($"Clan army {army.Name} order released");
+        }
+
+        private void ClanArmyRecall(Settings settings, Hero adoptedHero, MobileParty leaderParty,
+            Action<string> onSuccess, Action<string> onFailure)
+        {
+            var target = adoptedHero.Clan.HomeSettlement
+                         ?? new PartyManagement().FindBestSettlementToDefend(leaderParty, adoptedHero.Clan.MapFaction);
+            if (target == null)
+            {
+                onFailure("No recall target found");
+                return;
+            }
+
+            var orderType = target.IsFortification ? PartyOrderType.SmartGuard : PartyOrderType.Patrol;
+            IssueClanArmyOrder(settings, adoptedHero, leaderParty, orderType, target, "recalled", onSuccess, onFailure);
+        }
+
+        private void ClanArmyPatrol(Settings settings, Hero adoptedHero, MobileParty leaderParty, string desiredName,
+            Action<string> onSuccess, Action<string> onFailure)
+        {
+            Settlement target;
+            if (string.IsNullOrWhiteSpace(desiredName))
+            {
+                target = adoptedHero.Clan.HomeSettlement
+                         ?? new PartyManagement().FindBestSettlementToDefend(leaderParty, adoptedHero.Clan.MapFaction);
+            }
+            else
+            {
+                target = FindSettlementByNameLoose(desiredName);
+            }
+
+            if (target == null)
+            {
+                onFailure("No patrol target found");
+                return;
+            }
+
+            var orderType = target.IsFortification ? PartyOrderType.SmartGuard : PartyOrderType.Patrol;
+            IssueClanArmyOrder(settings, adoptedHero, leaderParty, orderType, target, "patrolling", onSuccess, onFailure);
+        }
+
+        private void ClanArmySiege(Settings settings, Hero adoptedHero, MobileParty leaderParty, string desiredName,
+            Action<string> onSuccess, Action<string> onFailure)
+        {
+            if (string.IsNullOrWhiteSpace(desiredName))
+            {
+                onFailure("Specify a fortification to siege");
+                return;
+            }
+
+            var target = FindClanArmySiegeTargetByName(desiredName, adoptedHero, settings.AllowHostileSeizureWithoutFormalWar);
+            if (target == null)
+            {
+                onFailure($"Could not find siege target '{desiredName}'");
+                return;
+            }
+
+            if (!settings.AllowHostileSeizureWithoutFormalWar
+                && !adoptedHero.Clan.MapFaction.IsAtWarWith(target.OwnerClan?.Kingdom ?? target.OwnerClan?.MapFaction ?? target.MapFaction))
+            {
+                onFailure("Cannot siege: not at war with target owner");
+                return;
+            }
+
+            if (target.IsUnderSiege)
+            {
+                var besiegerFaction = target.SiegeEvent?.BesiegerCamp?.LeaderParty?.MapFaction;
+                if (besiegerFaction != null && besiegerFaction != adoptedHero.Clan.MapFaction)
+                {
+                    var besiegerClan = besiegerFaction as Clan;
+                    bool allied = besiegerClan != null
+                        && BLTClanDiplomacyBehavior.Current?.HasAlliance(adoptedHero.Clan, besiegerClan) == true
+                        && besiegerClan.IsAtWarWith(target.MapFaction);
+                    if (!allied)
+                    {
+                        onFailure($"{target.Name} is already under siege by a non-allied faction");
+                        return;
+                    }
+                }
+            }
+
+            if (!PartyOrderBehavior.IsSettlementReachable(leaderParty, target))
+            {
+                var fallback = adoptedHero.Clan.HomeSettlement
+                             ?? new PartyManagement().FindBestSettlementToDefend(leaderParty, adoptedHero.Clan.MapFaction);
+                if (fallback != null)
+                {
+                    IssueClanArmyOrder(settings, adoptedHero, leaderParty, PartyOrderType.SmartGuard, fallback, "patrolling", null, null);
+                    onFailure($"{target.Name} is not reachable by land — clan army set to patrol instead");
+                    return;
+                }
+                onFailure($"{target.Name} is not reachable by land");
+                return;
+            }
+
+            IssueClanArmyOrder(settings, adoptedHero, leaderParty, PartyOrderType.Siege, target, "besieging", onSuccess, onFailure);
+        }
+
+        private void IssueClanArmyOrder(Settings settings, Hero adoptedHero, MobileParty leaderParty,
+            PartyOrderType orderType, Settlement target, string actionLabel,
+            Action<string> onSuccess, Action<string> onFailure)
+        {
+            var army = GetLedArmy(leaderParty);
+            if (army == null)
+            {
+                onFailure?.Invoke("No active clan army. Use !clan army create first.");
+                return;
+            }
+            if (leaderParty.MapEvent != null)
+            {
+                onFailure?.Invoke("Your clan army is in combat");
+                return;
+            }
+
+            army.ArmyType = orderType == PartyOrderType.Siege ? Army.ArmyTypes.Besieger : Army.ArmyTypes.Patrolling;
+            if (target != null) army.AiBehaviorObject = target;
+
+            if (orderType == PartyOrderType.Siege
+                && settings.AllowHostileSeizureWithoutFormalWar
+                && !PartyManagement.EnsureWarStateForHostileSiege(adoptedHero, target, onFailure))
+            { return; }
+
+            PartyOrderBehavior.IssueOrder(leaderParty, orderType, target);
+            leaderParty.Ai.SetDoNotMakeNewDecisions(true);
+            PartyOrderBehavior.Current?.RegisterOrder(
+                adoptedHero,
+                leaderParty,
+                orderType,
+                target,
+                settings.ArmyMaxReissueAttempts,
+                settings.ArmyOrderExpiryDays,
+                settings.AllowHostileSeizureWithoutFormalWar && orderType == PartyOrderType.Siege);
+
+            onSuccess?.Invoke($"Clan army {actionLabel}" + (target != null ? $" → {target.Name}" : ""));
+        }
+
+        private static MobileParty GetHeroLeaderParty(Hero hero)
+        {
+            var party = hero?.PartyBelongedTo;
+            if (party != null && party.LeaderHero == hero) return party;
+
+            var warParty = hero?.Clan?.WarPartyComponents?.FirstOrDefault(wpc => wpc?.Leader == hero);
+            return warParty?.MobileParty;
+        }
+
+        private static Army GetLedArmy(MobileParty leaderParty) =>
+            leaderParty?.Army != null && leaderParty.Army.LeaderParty == leaderParty
+                ? leaderParty.Army
+                : null;
+
+        private static bool TryDisbandClanArmySafely(Army army, MobileParty leaderParty,
+            Action<string> onFailure)
+        {
+            try
+            {
+                DisbandArmyAction.ApplyByUnknownReason(army);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                bool armyAlreadyGone = army == null
+                    || leaderParty?.Army != army
+                    || !MobileParty.All.Any(p => p?.Army == army);
+
+                if (armyAlreadyGone)
+                {
+                    Log.Error($"[BLT] ClanManagement.ClanArmyDisband: army disband completed despite engine exception: {ex.GetBaseException().Message}");
+                    return true;
+                }
+
+                Log.Error($"[BLT] ClanManagement.ClanArmyDisband: failed to disband clan army: {ex}");
+                onFailure?.Invoke("Could not disband the clan army right now");
+                return false;
+            }
+        }
+
+        private static List<MobileParty> GetAvailableClanMemberParties(Clan masterClan, MobileParty leaderParty)
+        {
+            return (masterClan?.WarPartyComponents ?? Enumerable.Empty<WarPartyComponent>())
+                .Select(wpc => wpc?.MobileParty)
+                .Where(mp => mp != null
+                    && mp != leaderParty
+                    && mp.ActualClan == masterClan
+                    && mp.LeaderHero != null
+                    && mp.IsLordParty
+                    && mp.MemberRoster.TotalHealthyCount > 0
+                    && mp.MapEvent == null
+                    && !mp.IsDisbanding
+                    && mp.Army == null
+                    && mp.AttachedTo == null)
+                .Distinct()
+                .ToList();
+        }
+
+        private static Settlement FindClanArmySiegeTargetByName(string name, Hero hero,
+            bool allowHostileSeizureWithoutFormalWar)
+        {
+            var match = FindSettlementByNameLoose(name);
+            if (match == null || !match.IsFortification) return null;
+
+            var targetFaction = match.OwnerClan?.Kingdom ?? match.OwnerClan?.MapFaction ?? match.MapFaction;
+            if (targetFaction == null || targetFaction == hero.Clan.MapFaction) return null;
+
+            return match;
+        }
+
+        private static Settlement FindSettlementByNameLoose(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            return Settlement.All.FirstOrDefault(s =>
+                       s?.Name?.ToString().Equals(name, StringComparison.OrdinalIgnoreCase) == true)
+                ?? Settlement.All
+                    .Where(s => s?.Name?.ToString().IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0)
+                    .OrderBy(s => s.Name.ToString().Length)
+                    .ThenBy(s => s.Name.ToString())
+                    .FirstOrDefault();
         }
 
         private void HandleFiefsCommand(Settings settings, Hero adoptedHero, Action<string> onSuccess, Action<string> onFailure)

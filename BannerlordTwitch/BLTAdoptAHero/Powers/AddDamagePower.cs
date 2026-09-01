@@ -238,6 +238,11 @@ namespace BLTAdoptAHero.Powers
 
         private void ApplyShatterShieldChance(Agent victimAgent, ref AttackCollisionData collisionData)
         {
+            if (!IsAgentUsable(victimAgent))
+            {
+                return;
+            }
+
             if (collisionData.AttackBlockedWithShield
                 && ShatterShieldChancePercent != 0
                 && MBRandom.RandomFloat * 100f < ShatterShieldChancePercent)
@@ -250,13 +255,22 @@ namespace BLTAdoptAHero.Powers
                     .FirstOrDefault(s => s.element.IsShield());
                 if (!element.IsEmpty)
                 {
-                    OneShotEffect.Trigger("psys_game_shield_break", "event:/mission/combat/shield/broken",
-                        victimAgent.AgentVisuals.GetGlobalFrame()
-                        * victimAgent.AgentVisuals.GetSkeleton()
-                            .GetBoneEntitialFrame(victimAgent.Monster.OffHandItemBoneIndex)
-                    );
-                    // Set hit-points to 0, so the hit will always destroy the shield
-                    victimAgent.ChangeWeaponHitPoints(slotIndex, 0);
+                    try
+                    {
+                        OneShotEffect.Trigger("psys_game_shield_break", "event:/mission/combat/shield/broken",
+                            victimAgent.AgentVisuals.GetGlobalFrame()
+                            * victimAgent.AgentVisuals.GetSkeleton()
+                                .GetBoneEntitialFrame(victimAgent.Monster.OffHandItemBoneIndex)
+                        );
+                        // Set hit-points to 0, so the hit will always destroy the shield
+                        victimAgent.ChangeWeaponHitPoints(slotIndex, 0);
+                    }
+                    catch (NullReferenceException)
+                    {
+                    }
+                    catch (InvalidOperationException)
+                    {
+                    }
                 }
             }
         }
@@ -277,30 +291,45 @@ namespace BLTAdoptAHero.Powers
 
         private bool IgnoreDamageType(Agent attackerAgent, Agent victimAgent, AttackCollisionData attackCollisionData)
         {
-            bool usesConsumableWeapon = IsConsumableAttack(attackerAgent);
-            return victimAgent == null
-                   || attackCollisionData.IsFallDamage
-                   || !ApplyAgainstAdoptedHeroes && victimAgent.IsAdopted()
-                   || !ApplyAgainstHeroes && victimAgent.IsHero
-                   || !ApplyAgainstNonHeroes && !victimAgent.IsHero
-                   || !ApplyAgainstPlayer && victimAgent == Agent.Main
-                   || !Melee && !((attackCollisionData.IsMissile || usesConsumableWeapon) || attackCollisionData.IsHorseCharge)
-                   || !Ranged && (attackCollisionData.IsMissile || usesConsumableWeapon)
-                   || !Charge && attackCollisionData.IsHorseCharge;
+            try
+            {
+                bool usesConsumableWeapon = IsConsumableAttack(attackerAgent);
+                return !IsAgentUsable(victimAgent)
+                       || attackCollisionData.IsFallDamage
+                       || !ApplyAgainstAdoptedHeroes && victimAgent.IsAdopted()
+                       || !ApplyAgainstHeroes && victimAgent.IsHero
+                       || !ApplyAgainstNonHeroes && !victimAgent.IsHero
+                       || !ApplyAgainstPlayer && victimAgent == Agent.Main
+                       || !Melee && !((attackCollisionData.IsMissile || usesConsumableWeapon) || attackCollisionData.IsHorseCharge)
+                       || !Ranged && (attackCollisionData.IsMissile || usesConsumableWeapon)
+                       || !Charge && attackCollisionData.IsHorseCharge;
+            }
+            catch (NullReferenceException)
+            {
+                return true;
+            }
+            catch (InvalidOperationException)
+            {
+                return true;
+            }
         }
 
         private static bool IsConsumableAttack(Agent attackerAgent)
         {
-            if (attackerAgent == null || !attackerAgent.IsActive() || !attackerAgent.HasWeapon())
-            {
-                return false;
-            }
-
             try
             {
+                if (!IsAgentUsable(attackerAgent) || !attackerAgent.HasWeapon())
+                {
+                    return false;
+                }
+
                 return attackerAgent.WieldedWeapon.IsAnyConsumable();
             }
             catch (NullReferenceException)
+            {
+                return false;
+            }
+            catch (InvalidOperationException)
             {
                 return false;
             }
@@ -379,7 +408,7 @@ namespace BLTAdoptAHero.Powers
             if (Ranged && !AoE.OnlyOnHit)
             {
                 DoAoE(attackerAgent, attachedAgent,
-                    collisionReaction == Mission.MissileCollisionReaction.Stick && attachedAgent != null
+                    collisionReaction == Mission.MissileCollisionReaction.Stick && IsAgentUsable(attachedAgent)
                         ? attachedAgent.Frame.TransformToParent(attachLocalFrame)
                         : attachLocalFrame);
             }
@@ -387,6 +416,11 @@ namespace BLTAdoptAHero.Powers
 
         private void DoAoE(Agent attackerAgent, Agent attackedAgent, MatrixFrame globalFrame)
         {
+            if (!IsAgentUsable(attackerAgent))
+            {
+                return;
+            }
+
             HitEffect.Trigger(globalFrame);
 
             if (AoE.IsEnabled)
@@ -398,6 +432,11 @@ namespace BLTAdoptAHero.Powers
         public static void DoAgentDamage(Agent from, Agent agent, int damage, Vec3 direction,
             DamageTypes damageType, HitBehavior hitBehavior)
         {
+            if (!IsAgentUsable(from) || !IsAgentUsable(agent))
+            {
+                return;
+            }
+
             var blow = new Blow(from.Index)
             {
                 AttackType = from.IsMount ? AgentAttackType.Collision : AgentAttackType.Standard,
@@ -415,6 +454,22 @@ namespace BLTAdoptAHero.Powers
             };
 
             agent.RegisterBlow(blow, AgentHelpers.CreateCollisionDataFromBlow(from, agent, blow));
+        }
+
+        internal static bool IsAgentUsable(Agent agent)
+        {
+            try
+            {
+                return agent != null && agent.State == AgentState.Active && agent.IsActive();
+            }
+            catch (NullReferenceException)
+            {
+                return false;
+            }
+            catch (InvalidOperationException)
+            {
+                return false;
+            }
         }
         #endregion
 
@@ -570,11 +625,16 @@ namespace BLTAdoptAHero.Powers
 
         public void Apply(Agent from, List<Agent> ignoreAgents, Vec3 position)
         {
+            if (!AddDamagePower.IsAgentUsable(from) || Mission.Current == null)
+            {
+                return;
+            }
+
             var agents = new MBList<Agent>();
             foreach ((var agent, float distance) in Mission.Current
                          .GetNearbyAgents(position.AsVec2, Range * 1, agents)
                          .Where(a =>
-                                 a.State == AgentState.Active   // alive only
+                                 AddDamagePower.IsAgentUsable(a) // alive only
                                  && !ignoreAgents.Contains(a)   // not in the ignore list
                                  && a.IsEnemyOf(from)           // enemies only
                          )

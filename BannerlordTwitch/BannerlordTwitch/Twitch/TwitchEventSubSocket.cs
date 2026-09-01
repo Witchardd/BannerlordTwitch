@@ -20,6 +20,8 @@ namespace BannerlordTwitch.Twitch
         public delegate void SubWebSocketConnectedEvent(object e, WebsocketConnectedArgs args);
         private readonly ILogger<TwitchEventSubSocket> _logger;
         private readonly EventSubWebsocketClient _eventSubWebsocketClient;
+        private volatile bool _isStopping;
+        private volatile bool _isStarted;
 
         public SubWebSocketConnectedEvent OnEventSubServiceConnected;
         public ChannelPointsRewardEvent OnChannelPointsRewardsRedeemed;
@@ -50,17 +52,40 @@ namespace BannerlordTwitch.Twitch
 
         public async Task StartAsync(CancellationToken cancellationToken)
         {
+            _isStopping = false;
+            _isStarted = true;
             await _eventSubWebsocketClient.ConnectAsync();
         }
 
         public async Task StopAsync(CancellationToken cancellationToken)
         {
-            await _eventSubWebsocketClient.DisconnectAsync();
+            if (!_isStarted)
+            {
+                return;
+            }
+
+            _isStopping = true;
+            try
+            {
+                await _eventSubWebsocketClient.DisconnectAsync();
+            }
+            catch (Exception ex) when (IsIgnorableShutdownException(ex))
+            {
+                Log.Info($"[EventSub] Ignoring shutdown error: {ex.Message}");
+            }
+            finally
+            {
+                _isStarted = false;
+            }
         }
 
         private async Task OnErrorOccurred(object sender, ErrorOccuredArgs e)
         {
-            // Was empty — swallowing all websocket errors silently
+            if (_isStopping || IsIgnorableShutdownException(e.Exception))
+            {
+                return;
+            }
+
             Log.Error($"[EventSub] Error: {e.Exception?.Message ?? "(no message)"}");
         }
 
@@ -80,10 +105,20 @@ namespace BannerlordTwitch.Twitch
 
         private async Task OnWebsocketDisconnected(object sender, EventArgs e)
         {
+            if (_isStopping)
+            {
+                return;
+            }
+
             Log.LogFeedSystem("EventSub disconnected, reconnecting…");
             // Add a small delay before each retry so we don't hammer Twitch
-            while (!await _eventSubWebsocketClient.ReconnectAsync())
+            while (!_isStopping && !await _eventSubWebsocketClient.ReconnectAsync())
             {
+                if (_isStopping)
+                {
+                    return;
+                }
+
                 Log.Error("[EventSub] Reconnect attempt failed, retrying in 5s…");
                 await Task.Delay(5000);
             }
@@ -91,6 +126,20 @@ namespace BannerlordTwitch.Twitch
 
         private async Task OnWebsocketReconnected(object sender, EventArgs e)
         {
+        }
+
+        private static bool IsIgnorableShutdownException(Exception ex)
+        {
+            var message = ex?.Message;
+            if (string.IsNullOrWhiteSpace(message))
+            {
+                return false;
+            }
+
+            return message.IndexOf("successfully authenticated context", StringComparison.OrdinalIgnoreCase) >= 0
+                   || message.IndexOf("WebSocket is not connected", StringComparison.OrdinalIgnoreCase) >= 0
+                   || message.IndexOf("The operation was canceled", StringComparison.OrdinalIgnoreCase) >= 0
+                   || message.IndexOf("connection has been closed", StringComparison.OrdinalIgnoreCase) >= 0;
         }
     }
 }

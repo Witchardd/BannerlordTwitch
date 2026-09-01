@@ -57,9 +57,9 @@ $(document).ready(function () {
             mission.keyLabels = keyLabels;
         };
 
-        $.connection.hub.start().done(function () {
+        BLTOverlay.startHub(function () {
             console.log('BLT Mission Info Hub started');
-        }).fail(function () {
+        }, function () {
             console.log('BLT Mission Info Hub failed to start!');
         });
     } else {

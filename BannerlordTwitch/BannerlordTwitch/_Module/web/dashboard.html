@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BLT Campaign Dashboard</title>
+    <link rel="stylesheet" href="dashboard.css?v=20260812a" />
+</head>
+<body>
+    <div class="page">
+        <header class="topbar">
+            <div>
+                <h1>BLT Campaign Dashboard</h1>
+                <div id="campaign-meta" class="subtle">Waiting for campaign data...</div>
+            </div>
+            <div class="toolbar">
+                <button id="twitch-auth-button" class="twitch-auth-button" type="button">Sign In With Twitch</button>
+                <label class="search">
+                    <span>Find</span>
+                    <input id="dashboard-filter" type="text" placeholder="hero, viewer, class, clan" />
+                </label>
+                <button id="refresh-button" type="button">Refresh</button>
+            </div>
+        </header>
+
+        <section class="panel battle-board-panel">
+            <div class="panel-header">
+                <h2>Battle Board</h2>
+                <div id="battle-board-status" class="subtle">Twitch sign-in required for buttons.</div>
+            </div>
+            <div class="battle-board">
+                <div class="battle-command-group primary-actions">
+                    <button type="button" data-dashboard-command="summon">Summon</button>
+                    <button type="button" data-dashboard-command="power">Power</button>
+                    <button type="button" data-dashboard-command="heal">Heal</button>
+                </div>
+                <div class="battle-command-group formation-actions">
+                    <span>Formation</span>
+                    <button type="button" data-dashboard-command="formation 1">1</button>
+                    <button type="button" data-dashboard-command="formation 2">2</button>
+                    <button type="button" data-dashboard-command="formation 3">3</button>
+                    <button type="button" data-dashboard-command="formation 4">4</button>
+                    <button type="button" data-dashboard-command="formation 5">5</button>
+                    <button type="button" data-dashboard-command="formation 6">6</button>
+                    <button type="button" data-dashboard-command="formation 7">7</button>
+                    <button type="button" data-dashboard-command="formation 8">8</button>
+                </div>
+                <div class="battle-command-group detachment-actions">
+                    <button type="button" data-dashboard-command="formation detach">Detach</button>
+                    <button type="button" data-dashboard-command="formation attach">Attach</button>
+                    <button type="button" data-dashboard-command="formation charge">Charge</button>
+                    <button type="button" data-dashboard-command="formation hold">Hold</button>
+                    <button type="button" data-dashboard-command="formation follow">Follow</button>
+                    <button type="button" data-dashboard-command="formation front">Front</button>
+                    <button type="button" data-dashboard-command="formation back">Back</button>
+                </div>
+            </div>
+            <div id="battle-board-result" class="battle-board-result subtle"></div>
+        </section>
+
+        <div class="dashboard-grid">
+            <section class="panel hero-panel">
+                <div class="panel-header">
+                    <h2>Hero Details</h2>
+                    <div id="hero-match" class="subtle"></div>
+                </div>
+                <div id="hero-spotlight" class="hero-spotlight empty">
+                    No hero selected.
+                </div>
+            </section>
+
+            <section class="panel clan-panel">
+                <div class="panel-header">
+                    <h2>Clan Details</h2>
+                    <div id="clan-match" class="subtle"></div>
+                </div>
+                <div id="clan-details" class="clan-details empty">
+                    No clan selected.
+                </div>
+            </section>
+        </div>
+
+        <div class="dashboard-grid dashboard-grid-secondary">
+            <section class="panel inventory-panel">
+                <div class="panel-header">
+                    <h2>Hero Inventory</h2>
+                    <div id="inventory-match" class="subtle"></div>
+                </div>
+                <div id="inventory-details" class="inventory-details empty">
+                    No hero selected.
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-header">
+                    <h2>Wars</h2>
+                    <div id="war-count" class="subtle"></div>
+                </div>
+                <div id="wars-list" class="stack-list empty">No active wars.</div>
+            </section>
+        </div>
+
+        <div class="dashboard-grid">
+            <section class="panel">
+                <div class="panel-header">
+                    <h2>Adopted Heroes</h2>
+                    <div id="hero-count" class="subtle"></div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><button class="sort-button" type="button" data-sort-key="heroName">Hero</button></th>
+                                <th><button class="sort-button" type="button" data-sort-key="className">Class</button></th>
+                                <th><button class="sort-button" type="button" data-sort-key="status">Status</button></th>
+                                <th><button class="sort-button" type="button" data-sort-key="clan">Clan</button></th>
+                                <th><button class="sort-button" type="button" data-sort-key="kingdom">Kingdom</button></th>
+                                <th><button class="sort-button" type="button" data-sort-key="gold">Gold</button></th>
+                                <th><button class="sort-button" type="button" data-sort-key="level">Lvl</button></th>
+                                <th><button class="sort-button" type="button" data-sort-key="kills">Kills</button></th>
+                            </tr>
+                        </thead>
+                        <tbody id="heroes-table"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-header">
+                    <h2>Kingdoms</h2>
+                    <div id="kingdom-count" class="subtle"></div>
+                </div>
+                <div id="kingdoms-grid" class="kingdom-grid"></div>
+            </section>
+        </div>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2>Cultures</h2>
+                <div id="culture-count" class="subtle"></div>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Culture</th>
+                            <th>Kingdoms</th>
+                            <th>Clans</th>
+                            <th>Fiefs</th>
+                            <th>Towns</th>
+                            <th>Castles</th>
+                            <th>Villages</th>
+                            <th>Adopted Heroes</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cultures-table"></tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <script src="Scripts/jquery-3.4.1.min.js"></script>
+    <script src="Scripts/jquery.signalR-2.4.2.min.js"></script>
+    <script src="/signalr/hubs"></script>
+    <script src="dashboard.js?v=20260812a"></script>
+</body>
+</html>

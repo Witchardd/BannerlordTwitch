@@ -8,6 +8,7 @@ using BannerlordTwitch.Rewards;
 using BannerlordTwitch.Util;
 using BannerlordTwitch.Helpers;
 using JetBrains.Annotations;
+using BLTAdoptAHero.Actions;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -410,14 +411,14 @@ namespace BLTAdoptAHero
                 Town town = Town.AllTowns.FirstOrDefault(t => t.Name.ToString() == desiredFief.Name.ToString())
                 ?? Town.AllCastles.FirstOrDefault(c => c.Name.ToString() == desiredFief.Name.ToString());
 
-                int profit = (int)(
+                int profitBase = (int)(
                     Campaign.Current.Models.SettlementTaxModel.CalculateTownTax(town, false).ResultNumber +
                     Campaign.Current.Models.ClanFinanceModel.CalculateTownIncomeFromTariffs(town.OwnerClan, town, false).ResultNumber +
                     Campaign.Current.Models.ClanFinanceModel.CalculateTownIncomeFromProjects(town) +
-                    UpgradeBehavior.Current.GetTotalTaxBonus(town.Settlement) +
                     town.Settlement.BoundVillages.Sum(v => Campaign.Current.Models.ClanFinanceModel.CalculateVillageIncome(town.OwnerClan, v, false)) -
                     (town.GarrisonParty?.TotalWage ?? 0)
                     );
+                int profit = GoldIncomeAction.ApplySettlementTaxUpgrades(town.Settlement, profitBase);
                 sb.Append("{=TESTING}{Name} ".Translate(("Name", town.Name)));
                 if (desiredFief.HasPort)
                     sb.Append("⚓");

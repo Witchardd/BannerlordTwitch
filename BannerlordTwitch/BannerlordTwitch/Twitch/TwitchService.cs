@@ -116,6 +116,7 @@ namespace BannerlordTwitch
     {
         private TwitchEventSubSocket eventsub;
         private readonly TwitchAPI api;
+        private volatile bool _isDisposed;
         public string channelId;
         public readonly AuthSettings authSettings;
 
@@ -305,7 +306,12 @@ namespace BannerlordTwitch
 
         private async void RegisterRewardsAsync()
         {
-            RemoveRewards();
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            await RemoveRewardsAsync();
 
             Log.Info("Creating rewards");
 
@@ -362,26 +368,47 @@ namespace BannerlordTwitch
             }
         }
 
-        private void RemoveRewards()
+        private async Task RemoveRewardsAsync(bool allowDuringDispose = false, int timeoutMs = 5000)
         {
+            if ((!allowDuringDispose && _isDisposed) || string.IsNullOrWhiteSpace(channelId))
+            {
+                return;
+            }
+
             Log.Info("Removing existing rewards");
             try
             {
-                var allRewards = api.Helix.ChannelPoints.GetCustomRewardAsync(
-                    channelId, accessToken: authSettings.AccessToken, onlyManageableRewards: true).Result;
+                var allRewards = await api.Helix.ChannelPoints.GetCustomRewardAsync(
+                    channelId, accessToken: authSettings.AccessToken, onlyManageableRewards: true);
                 if (allRewards == null)
                 {
                     throw new Exception($"Couldn't retrieve channel point rewards");
                 }
-                Task.WaitAll(allRewards.Data.Select(r
-                    => api.Helix.ChannelPoints.DeleteCustomRewardAsync(
-                            channelId, r.Id, accessToken: authSettings.AccessToken)
-                        .ContinueWith(t =>
-                        {
-                            Log.Info(t.IsCompleted
-                                ? $"Removed reward {r.Title}"
-                                : $"Failed to remove {r.Title}: {t.Exception?.Message}");
-                        })).ToArray(), TimeSpan.FromSeconds(5));
+
+                var deleteTasks = allRewards.Data.Select(async r =>
+                {
+                    try
+                    {
+                        await api.Helix.ChannelPoints.DeleteCustomRewardAsync(
+                            channelId, r.Id, accessToken: authSettings.AccessToken);
+                        Log.Info($"Removed reward {r.Title}");
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Info($"Failed to remove {r.Title}: {ex.Message}");
+                    }
+                }).ToArray();
+
+                if (deleteTasks.Length > 0)
+                {
+                    var allDeletesTask = Task.WhenAll(deleteTasks);
+                    var completedTask = await Task.WhenAny(allDeletesTask, Task.Delay(timeoutMs));
+                    if (completedTask != allDeletesTask)
+                    {
+                        Log.Info($"Reward cleanup timed out after {timeoutMs}ms");
+                    }
+                }
+
                 Log.LogFeedSystem($"All rewards removed");
             }
             catch (Exception e)
@@ -782,10 +809,44 @@ namespace BannerlordTwitch
 
         private void ReleaseUnmanagedResources()
         {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            _ = RemoveRewardsAsync(allowDuringDispose: true, timeoutMs: 3000);
+            _isDisposed = true;
             StopSim();
-            RemoveRewards();
+
+            if (eventsub != null)
+            {
+                eventsub.OnEventSubServiceConnected -= OnEventSubConnected;
+                eventsub.OnChannelPointsRewardsRedeemed -= OnRewardRedeemed;
+                try
+                {
+                    _ = eventsub.StopAsync(CancellationToken.None);
+                }
+                catch (Exception ex)
+                {
+                    Log.Info($"[EventSub] Ignoring shutdown exception: {ex.Message}");
+                }
+                eventsub = null;
+            }
+
+            try
+            {
+                localRelay?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Log.Info($"[LocalRelay] Ignoring shutdown exception: {ex.Message}");
+            }
+            localRelay = null;
+
+            extensionPubSub = null;
+
             bot?.Dispose();
-            _ = eventsub?.StopAsync(token);
+            bot = null;
             //pubSub?.Disconnect();
             Log.LogFeedSystem("{=mEcBdqNC}TwitchService stopped".Translate());
         }
@@ -798,7 +859,7 @@ namespace BannerlordTwitch
 
         ~TwitchService()
         {
-            ReleaseUnmanagedResources();
+            _isDisposed = true;
         }
     }
 }

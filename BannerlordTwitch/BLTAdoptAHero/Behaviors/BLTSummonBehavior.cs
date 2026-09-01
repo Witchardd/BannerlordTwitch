@@ -256,17 +256,60 @@ namespace BLTAdoptAHero
 
         protected override void OnEndMission()
         {
-            SafeCall(() =>
+            try
             {
                 // Remove still living retinue troops from their parties
                 foreach (var h in heroSummonStates)
                 {
-                    foreach (var r in h.Retinue.Where(r => r.State != AgentState.Killed))
+                    RemoveTemporaryRetinueTroops(h.Party, h.Retinue);
+                    RemoveTemporaryRetinueTroops(h.Party, h.Retinue2);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Trace($"BLTSummonBehavior.OnEndMission cleanup skipped: {ex.GetBaseException().Message}");
+            }
+        }
+
+        private static void RemoveTemporaryRetinueTroops(PartyBase party, IEnumerable<RetinueState> retinueStates)
+        {
+            if (party?.MemberRoster == null || retinueStates == null)
+                return;
+
+            foreach (var retinueState in retinueStates.Where(r => r?.Troop != null && r.State != AgentState.Killed))
+            {
+                try
+                {
+                    var rosterElement = party.MemberRoster.GetTroopRoster()
+                        .FirstOrDefault(t => t.Character == retinueState.Troop);
+
+                    if (rosterElement.Character == null || rosterElement.Number <= 0)
+                        continue;
+
+                    int healthyCount = rosterElement.Number - rosterElement.WoundedNumber;
+                    bool removeAsWounded = rosterElement.WoundedNumber > 0 &&
+                                           (retinueState.State == AgentState.Unconscious || healthyCount <= 0);
+
+                    if (removeAsWounded)
                     {
-                        h.Party?.MemberRoster?.AddToCounts(r.Troop, -1);
+                        party.MemberRoster.AddToCounts(
+                            retinueState.Troop,
+                            -1,
+                            insertAtFront: false,
+                            woundedCount: -1,
+                            xpChange: 0,
+                            removeDepleted: true);
+                    }
+                    else if (healthyCount > 0)
+                    {
+                        party.MemberRoster.AddToCounts(retinueState.Troop, -1);
                     }
                 }
-            });
+                catch (Exception ex)
+                {
+                    Log.Trace($"BLTSummonBehavior retinue cleanup skipped {retinueState.Troop?.StringId}: {ex.GetBaseException().Message}");
+                }
+            }
         }
 
         private static void SpawnRetinue(Hero adoptedHero, bool ownerIsMounted, FormationClass ownerFormationClass,
@@ -351,7 +394,7 @@ namespace BLTAdoptAHero
                 var retinue2Agent = SpawnAgent(onPlayerSide, retinue2Troop, existingHero.Party,
                     retinue2Troop.IsMounted && retinueMounted, false, !DeploymentFlag);
 
-                existingHero.Retinue.Add(new()
+                existingHero.Retinue2.Add(new()
                 {
                     Troop = retinue2Troop,
                     Agent = retinue2Agent,

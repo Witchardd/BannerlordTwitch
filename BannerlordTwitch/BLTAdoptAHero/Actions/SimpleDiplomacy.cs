@@ -302,6 +302,11 @@ namespace BLTAdoptAHero
                             onFailure("Cannot peace rebellion wars");
                             return;
                         }
+                        if (TryGetActiveConflictBetween(kingdom, desiredKingdom, out string activeConflict))
+                        {
+                            onFailure($"Cannot make peace while battle is active: {activeConflict}");
+                            return;
+                        }
                         if (BLTAdoptAHeroCampaignBehavior.Current.GetHeroGold(adoptedHero) < settings.PeacePrice)
                         {
                             onFailure(Naming.NotEnoughGold(settings.PeacePrice, BLTAdoptAHeroCampaignBehavior.Current.GetHeroGold(adoptedHero)));
@@ -363,7 +368,6 @@ namespace BLTAdoptAHero
                                     ("Days", tributeDurationInDays)
                                 ));
                         }
-                        BLTAdoptAHeroCampaignBehavior.Current.ChangeHeroGold(adoptedHero, -settings.PeacePrice, true);
                         break;
                     }
                 case "policy":
@@ -562,6 +566,90 @@ namespace BLTAdoptAHero
                         break;
                     }
             }
+        }
+
+        private static bool TryGetActiveConflictBetween(IFaction faction1, IFaction faction2, out string description)
+        {
+            description = null;
+            if (faction1 == null || faction2 == null || Campaign.Current?.MapEventManager == null)
+                return false;
+
+            try
+            {
+                var activeEvent = Campaign.Current.MapEventManager
+                    .GetMapEventsBetweenFactions(faction1, faction2)?
+                    .FirstOrDefault(IsActiveCombatEvent);
+
+                if (activeEvent == null)
+                    activeEvent = Campaign.Current.MapEventManager.MapEvents?
+                        .FirstOrDefault(e => IsActiveCombatEvent(e)
+                            && MapEventInvolvesFaction(e, faction1)
+                            && MapEventInvolvesFaction(e, faction2));
+
+                if (activeEvent == null)
+                    return false;
+
+                var attacker = activeEvent.AttackerSide?.LeaderParty?.Name?.ToString()
+                               ?? activeEvent.AttackerSide?.MapFaction?.Name?.ToString()
+                               ?? "attacker";
+                var defender = activeEvent.DefenderSide?.LeaderParty?.Name?.ToString()
+                               ?? activeEvent.DefenderSide?.MapFaction?.Name?.ToString()
+                               ?? "defender";
+
+                description = $"{attacker} vs {defender}";
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Log.Error($"[BLT] SimpleDiplomacy active battle check failed: {ex}");
+                description = "battle state could not be checked";
+                return true;
+            }
+        }
+
+        private static bool IsActiveCombatEvent(TaleWorlds.CampaignSystem.MapEvents.MapEvent mapEvent)
+        {
+            if (mapEvent == null || mapEvent.IsFinalized || mapEvent.BattleState != BattleState.None)
+                return false;
+
+            try
+            {
+                return mapEvent.HasTroopsOnBothSides();
+            }
+            catch
+            {
+                return mapEvent.AttackerSide?.TroopCount > 0 && mapEvent.DefenderSide?.TroopCount > 0;
+            }
+        }
+
+        private static bool MapEventInvolvesFaction(TaleWorlds.CampaignSystem.MapEvents.MapEvent mapEvent, IFaction faction)
+        {
+            if (mapEvent == null || faction == null)
+                return false;
+
+            if (FactionMatches(mapEvent.AttackerSide?.MapFaction, faction)
+                || FactionMatches(mapEvent.DefenderSide?.MapFaction, faction))
+                return true;
+
+            return mapEvent.InvolvedParties?.Any(party =>
+                FactionMatches(party?.MapFaction, faction)
+                || FactionMatches(party?.MobileParty?.ActualClan, faction)) == true;
+        }
+
+        private static bool FactionMatches(IFaction eventFaction, IFaction requestedFaction)
+        {
+            if (eventFaction == null || requestedFaction == null)
+                return false;
+            if (eventFaction == requestedFaction)
+                return true;
+
+            var eventClan = eventFaction as Clan;
+            var requestedClan = requestedFaction as Clan;
+            var eventKingdom = eventFaction as Kingdom;
+            var requestedKingdom = requestedFaction as Kingdom;
+
+            return eventClan?.Kingdom == requestedKingdom
+                   || requestedClan?.Kingdom == eventKingdom;
         }
     }
 }

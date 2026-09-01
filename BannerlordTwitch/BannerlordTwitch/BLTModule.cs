@@ -31,7 +31,7 @@ namespace BannerlordTwitch
         [DllImport("user32.dll")]
         private static extern int SetWindowText(IntPtr hWnd, string text);
 
-        private const string IntendedVersion = "v1.4.5";
+        private const string IntendedVersion = "v1.4.7";
         private const string SupportedVersionPrefix = "v1.4.";
 
         static BLTModule()
@@ -99,6 +99,8 @@ namespace BannerlordTwitch
         {
             try
             {
+                StopExtensionReceiver();
+
                 if (TwitchService == null)
                 {
                     Log.LogFeedSystem("[Overlay] TwitchService not ready - skipping receiver init");
@@ -123,6 +125,23 @@ namespace BannerlordTwitch
             catch (Exception ex)
             {
                 Log.Exception("[Overlay] Failed to start extension receiver", ex);
+            }
+        }
+
+        private void StopExtensionReceiver()
+        {
+            try
+            {
+                if (extensionReceiver != null)
+                {
+                    extensionReceiver.OnMessageReceived -= OnExtensionMessageReceived;
+                    extensionReceiver.Stop();
+                    extensionReceiver = null;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Trace($"[Overlay] Receiver shutdown ignored exception: {ex.Message}");
             }
         }
 
@@ -181,6 +200,7 @@ namespace BannerlordTwitch
 
         protected override void OnGameStart(Game game, IGameStarter gameStarterObject)
         {
+            BLTOverlay.BLTOverlay.Start();
             RestartTwitchService();
 
             InitializeExtensionReceiver();
@@ -214,8 +234,17 @@ namespace BannerlordTwitch
 
         public override void OnGameEnd(Game game)
         {
+            StopExtensionReceiver();
             TwitchService?.Dispose();
             TwitchService = null;
+        }
+
+        protected override void OnSubModuleUnloaded()
+        {
+            StopExtensionReceiver();
+            TwitchService?.Dispose();
+            TwitchService = null;
+            BLTOverlay.BLTOverlay.Stop();
         }
 
         public override void OnMissionBehaviorInitialize(Mission mission)

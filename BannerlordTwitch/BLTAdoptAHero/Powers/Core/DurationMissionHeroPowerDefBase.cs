@@ -75,34 +75,43 @@ namespace BLTAdoptAHero.Powers
 
             var agent = hero.GetAgent();
             var pfx = agent == null ? null : new AgentPfx(agent, Pfx);
-
             pfx?.Start();
             BLTHeroPowersMissionBehavior.PowerHandler.ConfigureHandlers(hero, this, handlers =>
             {
                 var deactivationHandler = new DeactivationHandler();
+                bool deactivated = false;
+
+                void DeactivatePower()
+                {
+                    if (deactivated)
+                    {
+                        return;
+                    }
+
+                    deactivated = true;
+                    BLTHeroPowersMissionBehavior.PowerHandler?.ClearHandlers(hero, this);
+                    expiry.Remove(hero);
+                    pfx?.Stop();
+                    expiryCallback();
+                    deactivationHandler.Deactivate(hero);
+                }
+
                 handlers.OnSlowTick += _ =>
                 {
-                    if (CampaignHelpers.GetTotalMissionTime() > expiry[hero])
+                    if (expiry.TryGetValue(hero, out float expiryTime)
+                        && CampaignHelpers.GetTotalMissionTime() > expiryTime)
                     {
-                        BLTHeroPowersMissionBehavior.PowerHandler.ClearHandlers(hero, this);
-                        pfx?.Stop();
-                        expiryCallback();
-                        deactivationHandler.Deactivate(hero);
+                        DeactivatePower();
                     }
                 };
                 handlers.OnGotKilled += (_, _, _, _) =>
                 {
                     // Expire immediately
-                    BLTHeroPowersMissionBehavior.PowerHandler.ClearHandlers(hero, this);
-                    expiry[hero] = 0;
-                    pfx?.Stop();
-                    expiryCallback();
-                    deactivationHandler.Deactivate(hero);
+                    DeactivatePower();
                 };
                 handlers.OnMissionOver += () =>
                 {
-                    // It will be called multiple times, but its not costly
-                    expiry.Clear();
+                    DeactivatePower();
                 };
                 OnActivation(hero, handlers, agent, deactivationHandler);
             });

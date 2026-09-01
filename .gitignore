@@ -20,6 +20,10 @@ codex-temp-build/
 codex-downloads/
 codex-repo-setup-backup/
 obj-codex*/
+_local_deploy/
+build-test-deploy/
+tools/.state/
+tools/BLTDashboardTunnel.local.json
 
 BannerlordTwitch/BannerlordTwitch/obj/
 

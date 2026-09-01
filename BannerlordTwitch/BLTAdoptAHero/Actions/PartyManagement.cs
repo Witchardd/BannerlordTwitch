@@ -220,6 +220,12 @@ namespace BLTAdoptAHero.Actions
              PropertyOrder(3), UsedImplicitly]
             public bool GarrisonEnabled { get; set; } = true;
 
+            [LocDisplayName("Allow Hostile Seizure Without Formal War"),
+             LocCategory("Party Orders", "Party Orders"),
+             LocDescription("Allow !party siege and !party army siege to target non-allied fortifications even when no formal war exists."),
+             PropertyOrder(4), UsedImplicitly]
+            public bool AllowHostileSeizureWithoutFormalWar { get; set; } = false;
+
             public void GenerateDocumentation(IDocumentationGenerator generator)
             {
                 generator.Value("<strong>Commands:</strong>");
@@ -281,6 +287,7 @@ namespace BLTAdoptAHero.Actions
                         generator.Value("  Army kick: enabled");
                     if (GarrisonEnabled)
                         generator.Value("  Garrison: enabled");
+                    generator.Value($"  Hostile seizure without formal war: {(AllowHostileSeizureWithoutFormalWar ? "enabled" : "disabled")}");
                 }
                 else
                 {
@@ -331,6 +338,12 @@ namespace BLTAdoptAHero.Actions
                 party = wpc?.MobileParty;
             }
             Army army = party?.Army;
+            if (army == null
+                && adoptedHero.Clan?.Kingdom == null
+                && party?.LeaderHero == adoptedHero)
+            {
+                army = BLTClanArmyBehavior.Current?.GetClanArmy(adoptedHero.Clan);
+            }
 
             string behaviorText = party?.GetBehaviorText()?.ToString() ?? "";
             string armyBehavior = army?.LeaderParty?.GetBehaviorText()?.ToString() ?? "";
@@ -811,7 +824,11 @@ namespace BLTAdoptAHero.Actions
                 }
                 else if (orderType == PartyOrderType.Siege)
                 {
-                    primaryTarget = FindSettlementByName(settlementArg, PartyOrderType.Siege, h);
+                    primaryTarget = FindSettlementByName(
+                        settlementArg,
+                        PartyOrderType.Siege,
+                        h,
+                        settings.AllowHostileSeizureWithoutFormalWar);
                 }
                 else
                 {
@@ -828,7 +845,11 @@ namespace BLTAdoptAHero.Actions
                 switch (subCmd)
                 {
                     case "siege":
-                        primaryTarget = FindBestSettlementToTarget(refParty, h.Clan.MapFaction, true);
+                        primaryTarget = FindBestSettlementToTarget(
+                            refParty,
+                            h.Clan.MapFaction,
+                            true,
+                            settings.AllowHostileSeizureWithoutFormalWar);
                         if (primaryTarget == null) { onFailure("No valid siege target found"); return; }
                         break;
                     case "defend":
@@ -857,9 +878,12 @@ namespace BLTAdoptAHero.Actions
                 //if (h.Clan.Kingdom == null) { onFailure("You must be in a kingdom to besiege"); return; }
                 if (primaryTarget != null && !primaryTarget.IsFortification)
                 { onFailure($"{primaryTarget.Name} is not a fortification"); return; }
-                if (primaryTarget != null && !h.Clan.MapFaction.IsAtWarWith(primaryTarget.MapFaction))
+                if (primaryTarget != null
+                    && !settings.AllowHostileSeizureWithoutFormalWar
+                    && !h.Clan.MapFaction.IsAtWarWith(primaryTarget.MapFaction))
                 { onFailure($"Not at war with {primaryTarget.Name}'s owners"); return; }
-                if (h.Clan.MapFaction.FactionsAtWarWith.Count == 0)
+                if (!settings.AllowHostileSeizureWithoutFormalWar
+                    && h.Clan.MapFaction.FactionsAtWarWith.Count == 0)
                 { onFailure("No active wars"); return; }
             }
 
@@ -956,7 +980,13 @@ namespace BLTAdoptAHero.Actions
             // ── Siege validation ──────────────────────────────────────────────
             if (orderType == PartyOrderType.Siege && target != null)
             {
-                if (!mp.MapFaction.IsAtWarWith(target.MapFaction))
+                if (settings.AllowHostileSeizureWithoutFormalWar
+                    && !EnsureWarStateForHostileSiege(h, target, onFailure))
+                { return; }
+
+                var targetFaction = GetSiegeTargetFaction(target);
+                if (!settings.AllowHostileSeizureWithoutFormalWar
+                    && !mp.MapFaction.IsAtWarWith(targetFaction))
                 { onFailure?.Invoke($"Not at war with {target.Name}'s faction"); return; }
 
                 if (target.IsUnderSiege)
@@ -1008,7 +1038,8 @@ namespace BLTAdoptAHero.Actions
             PartyOrderBehavior.IssueOrder(mp, orderType, target);
             mp.Ai.SetDoNotMakeNewDecisions(true);
             PartyOrderBehavior.Current?.RegisterOrder(h, mp, orderType, target,
-                settings.ArmyMaxReissueAttempts, settings.PartyOrderExpiryDays);
+                settings.ArmyMaxReissueAttempts, settings.PartyOrderExpiryDays,
+                settings.AllowHostileSeizureWithoutFormalWar && orderType == PartyOrderType.Siege);
 
             onSuccess?.Invoke($"{mp.LeaderHero?.Name ?? mp.Name} → {orderType} {target?.Name?.ToString() ?? "auto"}");
         }
@@ -1092,9 +1123,10 @@ namespace BLTAdoptAHero.Actions
                 { onFailure("You are not leading a clan army"); return; }
                 if (party.MapEvent != null) { onFailure("Your army is in combat"); return; }
 
-                string aName = army.Name.ToString();
+                string aName = army.Name?.ToString() ?? party?.Name?.ToString() ?? "clan army";
                 PartyOrderBehavior.Current?.CancelOrdersForParty(party.StringId, null, false);
-                DisbandArmyAction.ApplyByUnknownReason(army);
+                if (!TryDisbandArmySafely(army, party, "PartyManagement.ArmyDisband(clan)", onFailure))
+                    return;
                 onSuccess($"Clan army {aName} disbanded");
                 return;
             }
@@ -1119,9 +1151,10 @@ namespace BLTAdoptAHero.Actions
 
                 if (targetArmy.LeaderParty?.MapEvent != null) { onFailure($"{targetArmy.Name} is in combat"); return; }
 
-                string aName = targetArmy.Name.ToString();
+                string aName = targetArmy.Name?.ToString() ?? targetArmy.LeaderParty?.Name?.ToString() ?? "army";
                 PartyOrderBehavior.Current?.CancelOrdersForParty(targetArmy.LeaderParty?.StringId, null, false);
-                DisbandArmyAction.ApplyByUnknownReason(targetArmy);
+                if (!TryDisbandArmySafely(targetArmy, targetArmy.LeaderParty, "PartyManagement.ArmyDisband(king)", onFailure))
+                    return;
                 onSuccess($"Disbanded {aName}");
                 return;
             }
@@ -1130,8 +1163,35 @@ namespace BLTAdoptAHero.Actions
             if (party.MapEvent != null) { onFailure("Your army is in combat"); return; }
 
             PartyOrderBehavior.Current?.CancelOrdersForParty(party.StringId, null, false);
-            DisbandArmyAction.ApplyByUnknownReason(army);
+            if (!TryDisbandArmySafely(army, party, "PartyManagement.ArmyDisband", onFailure))
+                return;
             onSuccess("Army disbanded");
+        }
+
+        private static bool TryDisbandArmySafely(Army army, MobileParty leaderParty, string context,
+            Action<string> onFailure)
+        {
+            try
+            {
+                DisbandArmyAction.ApplyByUnknownReason(army);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                bool armyAlreadyGone = army == null
+                    || leaderParty?.Army != army
+                    || !MobileParty.All.Any(p => p?.Army == army);
+
+                if (armyAlreadyGone)
+                {
+                    Log.Error($"[BLT] {context}: army disband completed despite engine exception: {ex.GetBaseException().Message}");
+                    return true;
+                }
+
+                Log.Error($"[BLT] {context}: failed to disband army: {ex}");
+                onFailure?.Invoke("Could not disband the army right now");
+                return false;
+            }
         }
 
         // ── LEAVE ─────────────────────────────────────────────────────────────
@@ -2041,7 +2101,11 @@ namespace BLTAdoptAHero.Actions
             if (!string.IsNullOrWhiteSpace(settlementArg))
             {
                 target = subCmd == "siege"
-                    ? FindSettlementByName(settlementArg, PartyOrderType.Siege, h)
+                    ? FindSettlementByName(
+                        settlementArg,
+                        PartyOrderType.Siege,
+                        h,
+                        settings.AllowHostileSeizureWithoutFormalWar)
                     : FindSettlementByNameLoose(settlementArg);
 
                 if (target == null) { onFailure($"Settlement '{settlementArg}' not found or invalid for {subCmd}"); return; }
@@ -2051,18 +2115,24 @@ namespace BLTAdoptAHero.Actions
             else
             {
                 target = subCmd == "siege"
-                    ? FindBestSettlementToTarget(party, h.Clan.MapFaction, true)
+                    ? FindBestSettlementToTarget(
+                        party,
+                        h.Clan.MapFaction,
+                        true,
+                        settings.AllowHostileSeizureWithoutFormalWar)
                     : FindBestSettlementToDefend(party, h.Clan.MapFaction);
             }
 
             // ── Siege-specific validation ──────────────────────────────────────────
             if (subCmd == "siege")
             {
-                if (h.Clan.Kingdom != null && h.Clan.Kingdom.FactionsAtWarWith.Count == 0)
+                if (!settings.AllowHostileSeizureWithoutFormalWar
+                    && h.Clan.Kingdom != null && h.Clan.Kingdom.FactionsAtWarWith.Count == 0)
                 { onFailure("No active wars"); return; }
                 if (target == null) { onFailure("No valid enemy settlement found to besiege"); return; }
                 if (!target.IsFortification) { onFailure($"{target.Name} is not a fortification"); return; }
-                if (!h.MapFaction.IsAtWarWith(target.OwnerClan?.Kingdom ?? target.OwnerClan?.MapFaction))
+                if (!settings.AllowHostileSeizureWithoutFormalWar
+                    && !h.MapFaction.IsAtWarWith(target.OwnerClan?.Kingdom ?? target.OwnerClan?.MapFaction))
                 { onFailure($"Not at war with {target.Name}'s owner"); return; }
 
                 if (target.IsUnderSiege)
@@ -2103,7 +2173,8 @@ namespace BLTAdoptAHero.Actions
                 PartyOrderBehavior.IssueOrder(party, orderType, target);
                 party.Ai.SetDoNotMakeNewDecisions(true);
                 PartyOrderBehavior.Current?.RegisterOrder(h, party, orderType, target,
-                    settings.ArmyMaxReissueAttempts, settings.ArmyOrderExpiryDays);
+                    settings.ArmyMaxReissueAttempts, settings.ArmyOrderExpiryDays,
+                    settings.AllowHostileSeizureWithoutFormalWar && orderType == PartyOrderType.Siege);
                 onSuccess($"Army redirected: {subCmd}" + (target != null ? $" → {target.Name}" : ""));
                 return;
             }
@@ -2230,17 +2301,23 @@ namespace BLTAdoptAHero.Actions
 
             // ── Shared post-creation setup ─────────────────────────────────────────
             if (target != null) newArmy.AiBehaviorObject = target;
+            if (orderType == PartyOrderType.Siege
+                && settings.AllowHostileSeizureWithoutFormalWar
+                && !EnsureWarStateForHostileSiege(h, target, onFailure))
+            { return; }
             PartyOrderBehavior.IssueOrder(party, orderType, target);
             party.Ai.SetDoNotMakeNewDecisions(true);
             PartyOrderBehavior.Current?.RegisterOrder(h, party, orderType, target,
-                settings.ArmyMaxReissueAttempts, settings.ArmyOrderExpiryDays);
+                settings.ArmyMaxReissueAttempts, settings.ArmyOrderExpiryDays,
+                settings.AllowHostileSeizureWithoutFormalWar && orderType == PartyOrderType.Siege);
         }
 
         // ─────────────────────────────────────────────────────────────────────
         //  HELPER METHODS
         // ─────────────────────────────────────────────────────────────────────
 
-        private Settlement FindBestSettlementToTarget(MobileParty party, IFaction faction, bool forSiege)
+        private Settlement FindBestSettlementToTarget(MobileParty party, IFaction faction, bool forSiege,
+            bool allowHostileSeizureWithoutFormalWar = false)
         {
             Settlement best = null;
             float bestScore = 0f;
@@ -2269,9 +2346,7 @@ namespace BLTAdoptAHero.Actions
                             
                         }
 
-                        float dist = Campaign.Current.Models.MapDistanceModel.GetDistance(
-                            party, s, false, MobileParty.NavigationType.Default, out _);
-                        if (dist >= float.MaxValue - 1f) continue;
+                        if (!TryGetSettlementDistanceForOrderSelection(party, s, out float dist)) continue;
                         if (!PartyOrderBehavior.IsSettlementReachable(party, s)) continue;
 
                         float str = s.Town?.GarrisonParty?.Party.EstimatedStrength + s.Town?.Militia ?? 0f;
@@ -2301,9 +2376,7 @@ namespace BLTAdoptAHero.Actions
                             if (!allied) continue;
                         }
 
-                        float dist = Campaign.Current.Models.MapDistanceModel.GetDistance(
-                            party, s, false, MobileParty.NavigationType.Default, out _);
-                        if (dist >= float.MaxValue - 1f) continue;
+                        if (!TryGetSettlementDistanceForOrderSelection(party, s, out float dist)) continue;
                         if (!PartyOrderBehavior.IsSettlementReachable(party, s)) continue;
 
                         float str = s.Town?.GarrisonParty?.Party.EstimatedStrength + s.Town?.Militia ?? 0f;
@@ -2318,7 +2391,32 @@ namespace BLTAdoptAHero.Actions
                         if (score > bestScore) { bestScore = score; best = s; }
                     }
                 }
-            }         
+            }
+
+            if (best == null && forSiege && allowHostileSeizureWithoutFormalWar)
+            {
+                foreach (var s in Settlement.All)
+                {
+                    if (s == null || !s.IsFortification) continue;
+
+                    var ownerFaction = s.OwnerClan?.Kingdom ?? s.OwnerClan?.MapFaction ?? s.MapFaction;
+                    if (ownerFaction == null || ownerFaction == faction) continue;
+
+                    if (s.IsUnderSiege && s.SiegeEvent?.BesiegerCamp?.LeaderParty?.MapFaction != faction)
+                        continue;
+
+                    if (!TryGetSettlementDistanceForOrderSelection(party, s, out float dist)) continue;
+                    if (!PartyOrderBehavior.IsSettlementReachable(party, s)) continue;
+
+                    float str = s.Town?.GarrisonParty?.Party.EstimatedStrength + s.Town?.Militia ?? 0f;
+                    float prox = 10000f / (dist + 1f);
+                    float penalty = Math.Min(str * 0.05f, prox * 0.5f);
+                    float score = prox - penalty;
+
+                    if (score > bestScore) { bestScore = score; best = s; }
+                }
+            }
+
             return best;
         }
 
@@ -2332,14 +2430,126 @@ namespace BLTAdoptAHero.Actions
             {
                 if (!s.IsFortification) continue;
                 bool threat = s.IsUnderSiege || (s.LastAttackerParty != null && s.LastAttackerParty.IsActive);
-                float dist = Campaign.Current.Models.MapDistanceModel.GetDistance(party, s, false, party.NavigationCapability, out _);
+                if (!TryGetSettlementDistanceForOrderSelection(party, s, out float dist, party.NavigationCapability)) continue;
                 float score = (1000f / (dist + 1f)) * (threat ? 10f : 1f);
                 if (score > bestScore) { bestScore = score; best = s; }
             }
             return best ?? kingdom.Settlements.FirstOrDefault(s => s.IsFortification);
         }
 
-        private Settlement FindSettlementByName(string name, PartyOrderType orderType, Hero hero)
+        private static bool TryGetSettlementDistanceForOrderSelection(
+            MobileParty party,
+            Settlement settlement,
+            out float distance,
+            MobileParty.NavigationType navigationType = MobileParty.NavigationType.Default)
+        {
+            distance = float.MaxValue;
+
+            try
+            {
+                distance = Campaign.Current.Models.MapDistanceModel.GetDistance(
+                    party, settlement, false, navigationType, out _);
+                return distance < float.MaxValue - 1f;
+            }
+            catch (AccessViolationException ex)
+            {
+                Log.Trace($"[BLT] Order selection distance probe failed for {party?.StringId} -> {settlement?.StringId}: {ex.Message}");
+                return false;
+            }
+            catch (Exception ex)
+            {
+                Log.Error($"[BLT] Order selection distance error for {party?.StringId} -> {settlement?.StringId}: {ex}");
+                return false;
+            }
+        }
+
+        public static IFaction GetSiegeTargetFaction(Settlement target) =>
+            target?.OwnerClan?.Kingdom as IFaction
+            ?? target?.OwnerClan?.MapFaction
+            ?? target?.MapFaction;
+
+        public static bool EnsureWarStateForHostileSiege(Hero hero, Settlement target, Action<string> onFailure = null)
+        {
+            var attackerClan = hero?.Clan;
+            var attackerFaction = attackerClan?.Kingdom as IFaction ?? attackerClan?.MapFaction;
+            var targetFaction = GetSiegeTargetFaction(target);
+            var targetName = target?.Name?.ToString() ?? "the target settlement";
+
+            if (attackerClan == null || attackerFaction == null || targetFaction == null)
+            {
+                onFailure?.Invoke("Could not determine siege factions");
+                return false;
+            }
+
+            if (attackerFaction == targetFaction)
+            {
+                onFailure?.Invoke("Cannot siege your own faction");
+                return false;
+            }
+
+            if (attackerFaction.IsAtWarWith(targetFaction))
+                return true;
+
+            try
+            {
+                AdoptedHeroFlags._allowDiplomacyAction = true;
+
+                if (attackerClan.Kingdom != null)
+                {
+                    var kingdom = attackerClan.Kingdom;
+                    var targetKingdom = targetFaction as Kingdom;
+                    if (targetKingdom != null)
+                    {
+                        var allianceBehavior = Campaign.Current.GetCampaignBehavior<AllianceCampaignBehavior>();
+                        var tradeBehavior = Campaign.Current.GetCampaignBehavior<TradeAgreementsCampaignBehavior>();
+
+                        if (allianceBehavior != null && allianceBehavior.IsAllyWithKingdom(kingdom, targetKingdom))
+                            allianceBehavior.EndAlliance(kingdom, targetKingdom);
+                        if (tradeBehavior != null && tradeBehavior.HasTradeAgreement(kingdom, targetKingdom, out _))
+                            tradeBehavior.EndTradeAgreement(kingdom, targetKingdom);
+                    }
+
+                    DeclareWarAction.ApplyByDefault(kingdom, targetFaction);
+                    FactionManager.DeclareWar(kingdom, targetFaction);
+                    Log.ShowInformation($"{kingdom.Name} declared war on {targetFaction.Name} through hostile seizure of {targetName}!",
+                        hero.CharacterObject, Log.Sound.Horns2);
+                }
+                else
+                {
+                    var targetClan = targetFaction as Clan;
+                    if (targetClan != null && BLTClanDiplomacyBehavior.Current?.HasAlliance(attackerClan, targetClan) == true)
+                    {
+                        BLTClanDiplomacyBehavior.Current.BreakAlliance(
+                            attackerClan,
+                            targetClan,
+                            $"{attackerClan.Name} declared war through hostile seizure");
+                    }
+
+                    DeclareWarAction.ApplyByDefault(attackerClan, targetFaction);
+                    FactionManager.DeclareWar(attackerClan, targetFaction);
+                    Log.ShowInformation($"{attackerClan.Name} declared war on {targetFaction.Name} through hostile seizure of {targetName}!",
+                        hero.CharacterObject, Log.Sound.Horns2);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error($"[BLT] EnsureWarStateForHostileSiege error: {ex}");
+                onFailure?.Invoke($"Could not force war with {targetFaction?.Name}");
+                return false;
+            }
+            finally
+            {
+                AdoptedHeroFlags._allowDiplomacyAction = false;
+            }
+
+            bool atWarNow = attackerFaction.IsAtWarWith(targetFaction);
+            if (!atWarNow)
+                onFailure?.Invoke($"Could not force war with {targetFaction.Name}");
+            return atWarNow;
+        }
+
+        private Settlement FindSettlementByName(string name, PartyOrderType orderType, Hero hero,
+            bool allowHostileSeizureWithoutFormalWar = false)
         {
             var match = Settlement.All.FirstOrDefault(s =>
                 s?.Name?.ToString().Equals(name, StringComparison.OrdinalIgnoreCase) == true);
@@ -2358,8 +2568,7 @@ namespace BLTAdoptAHero.Actions
                 case PartyOrderType.Siege:
                     if (!match.IsFortification) return null;
                     var tf = match.OwnerClan?.Kingdom ?? match.OwnerClan?.MapFaction;
-                    if (tf == null || tf == hero.Clan.Kingdom) return null;
-                    if (!hero.Clan.MapFaction.IsAtWarWith(tf)) return null;
+                    if (tf == null || tf == hero.Clan.Kingdom || tf == hero.Clan.MapFaction) return null;
                     break;
                 case PartyOrderType.Garrison:
                     if (!match.IsFortification) return null;

@@ -323,6 +323,7 @@ namespace BLTAdoptAHero
         private void OnDailyTick()
         {
             MapHub.UpdateMapData();
+            CampaignDashboardHub.NotifyUpdated();
         }
 
         public override void SyncData(IDataStore dataStore)
@@ -482,6 +483,7 @@ namespace BLTAdoptAHero
             hd.LegacyName = newHero.Name.ToString();
             hd.Iteration = GetAncestors(userName).Max(a => (int?)a.Iteration + 1) ?? 0;
             SetHeroAdoptedName(newHero, userName);
+            CampaignDashboardHub.NotifyUpdated();
         }
 
         public Hero GetAdoptedHero(string name)
@@ -594,6 +596,7 @@ namespace BLTAdoptAHero
                 .Translate(("OldName", oldName), ("HeroName", hero.Name)));
 
             data.IsRetiredOrDead = true;
+            CampaignDashboardHub.NotifyUpdated();
         }
 
         #endregion
@@ -617,8 +620,14 @@ namespace BLTAdoptAHero
             {
                 hd.SpentGold += -change;
             }
+            CampaignDashboardHub.NotifyUpdated();
             return hd.Gold;
         }
+
+        public string GetHeroOwnerName(Hero hero)
+            => hero == null
+                ? null
+                : GetHeroData(hero).Owner ?? hero.FirstName?.ToString();
 
         public int InheritGold(Hero inheritor, float amount)
         {

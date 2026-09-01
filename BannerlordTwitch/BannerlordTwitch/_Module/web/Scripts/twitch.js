@@ -73,9 +73,9 @@ $(document).ready(function () {
     if (typeof $.connection.twitchHub !== 'undefined') {
         const twitchHub = $.connection.twitchHub;
         twitchHub.client.addUser = addUser;
-        $.connection.hub.start().done(function () {
+        BLTOverlay.startHub(function () {
             console.log('BLT Twitch Hub connected');
-        }).fail(function () {
+        }, function () {
             console.log('BLT Twitch Hub could not connect');
         });
     } else {
