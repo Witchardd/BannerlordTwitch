@@ -1,9 +1,9 @@
 Commands:
 - Documentation: Gives viewers the shared campaign dashboard link. Viewers sign in with Twitch on the page to use buttons.
-  Enabled: true
+  Enabled: false
   Handler: DashboardCommand
   HandlerConfig:
-    AutoStartPublicTunnel: true
+    AutoStartPublicTunnel: false
     PublicDashboardUrl: 'https://blt-dashboard.com'
     TunnelExecutablePath: ''
     ViewerAuthRedirectUrl: 'https://blt-dashboard.com/dashboard.html'

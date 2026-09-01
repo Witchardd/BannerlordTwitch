@@ -24,7 +24,7 @@ namespace BLTAdoptAHero.Actions
             [LocDisplayName("{=BLTDashboardAutoTunnel}Auto Start Public Tunnel"),
              LocDescription("{=BLTDashboardAutoTunnelDesc}Start a Cloudflare quick tunnel automatically when this command needs a public dashboard link."),
              PropertyOrder(2), UsedImplicitly]
-            public bool AutoStartPublicTunnel { get; set; } = true;
+            public bool AutoStartPublicTunnel { get; set; } = false;
 
             [LocDisplayName("{=BLTDashboardTunnelPath}Tunnel Executable Path"),
              LocDescription("{=BLTDashboardTunnelPathDesc}Optional path to cloudflared.exe. Leave blank to use the installed default or PATH."),
