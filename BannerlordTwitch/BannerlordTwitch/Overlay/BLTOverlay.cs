@@ -22,6 +22,7 @@ namespace BLTOverlay
         private static readonly object Sync = new object();
         private static IDisposable overlayHost;
         private static bool overlayStarting;
+        private static readonly string OverlayInstance = Guid.NewGuid().ToString("N");
 
         private static string WebRoot => Path.Combine(
             Path.GetDirectoryName(typeof(BLTOverlay).Assembly.Location) ?? ".",
@@ -75,6 +76,7 @@ namespace BLTOverlay
             indexTemplate = indexTemplate.Replace("$url_root$", UrlRoot);
             indexTemplate = indexTemplate.Replace("$min_js$", JSExtension);
             indexTemplate = indexTemplate.Replace("$version$", Assembly.GetExecutingAssembly().GetName().Version.ToString(3));
+            indexTemplate = indexTemplate.Replace("$overlay_instance$", OverlayInstance);
 
             File.WriteAllText(Path.Combine(WebRoot, "index.html"), indexTemplate);
 

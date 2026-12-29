@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -26,7 +26,7 @@ using TaleWorlds.LinQuick;
 
 namespace BLTAdoptAHero
 {
-    public class BLTAdoptAHeroCampaignBehavior : CampaignBehaviorBase
+    public partial class BLTAdoptAHeroCampaignBehavior : CampaignBehaviorBase
     {
         public static BLTAdoptAHeroCampaignBehavior Current => Campaign.Current?.GetCampaignBehavior<BLTAdoptAHeroCampaignBehavior>();
 
@@ -51,6 +51,7 @@ namespace BLTAdoptAHero
             [UsedImplicitly]
             public List<RetinueData> Retinue { get; set; } = new();
             public List<Retinue2Data> Retinue2 { get; set; } = new();
+            public int PurchasedRetinueSlots { get; set; }
             public int SpentGold { get; set; }
             public int EquipmentTier { get; set; } = -2;
             public Guid EquipmentClassID { get; set; }
@@ -60,6 +61,7 @@ namespace BLTAdoptAHero
             public bool IsRetiredOrDead { get; set; }
             public bool IsCreatedHero { get; set; } = false;
             public string LegacyName { get; set; } = null;
+            public string MigrationOrigin { get; set; }
 
             //public bool MesssageFlag { get; set; } = false;
             //public string MessageContent { get; set; } = null;
@@ -119,6 +121,8 @@ namespace BLTAdoptAHero
                 {
                     GetHeroData(hero);
                 }
+
+                RepairPlayerClanCompanions();
 
                 // Clean up hero data
                 foreach (var (hero, data) in heroData)
@@ -322,13 +326,47 @@ namespace BLTAdoptAHero
 
         private void OnDailyTick()
         {
+            RepairPlayerClanCompanions();
             MapHub.UpdateMapData();
             CampaignDashboardHub.NotifyUpdated();
         }
 
+        private void RepairPlayerClanCompanions()
+        {
+            var playerClan = Clan.PlayerClan;
+            if (playerClan == null)
+            {
+                return;
+            }
+
+            foreach (var hero in heroData.Keys
+                         .Where(hero => hero?.IsAlive == true
+                             && hero.Clan == playerClan
+                             && hero.CompanionOf != playerClan)
+                         .ToList())
+            {
+                try
+                {
+                    AddCompanionAction.Apply(playerClan, hero);
+                    Log.Info($"[BLT] Restored player-clan companion link for {hero.Name}.");
+                }
+                catch (Exception ex)
+                {
+                    Log.Error($"[BLT] Failed to restore player-clan companion link for {hero?.Name}: {ex}");
+                }
+            }
+        }
+
         public override void SyncData(IDataStore dataStore)
         {
+            dataStore.SyncData("BLT_MigrationCampaignId", ref migrationCampaignId);
+            dataStore.SyncData("BLT_MigrationImports", ref migrationImports);
+            dataStore.SyncData("BLT_MigrationIncomplete", ref migrationIncomplete);
+            migrationImports ??= new Dictionary<string, string>();
+            if (string.IsNullOrWhiteSpace(migrationCampaignId)) migrationCampaignId = Guid.NewGuid().ToString("N");
             using var scopedJsonSync = new ScopedJsonSync(dataStore, nameof(BLTAdoptAHeroCampaignBehavior));
+            scopedJsonSync.SyncDataAsJson("MigrationOmittedItems", ref migrationOmittedItems);
+            migrationOmittedItems ??= new Dictionary<string, List<string>>();
 
             scopedJsonSync.SyncDataAsJson("HeroData", ref heroData);
 
@@ -1211,6 +1249,24 @@ namespace BLTAdoptAHero
              PropertyOrder(1), UsedImplicitly]
             public int MaxRetinueSize { get; set; } = 5;
 
+            [LocDisplayName("{=BLTBuyRetSlotsName}Allow Buying Retinue Slots"),
+             LocCategory("Limits", "{=1lHWj3nT}Limits"),
+             LocDescription("{=BLTBuyRetSlotsDesc}Whether viewers can spend adopted hero gold to buy extra retinue slots with !retinue slot."),
+             PropertyOrder(2), UsedImplicitly]
+            public bool AllowBuyingRetinueSlots { get; set; }
+
+            [LocDisplayName("{=BLTBuyRetSlotBaseName}Retinue Slot Base Cost"),
+             LocCategory("Limits", "{=1lHWj3nT}Limits"),
+             LocDescription("{=BLTBuyRetSlotBaseDesc}Gold cost for the first purchased retinue slot."),
+             PropertyOrder(3), UsedImplicitly]
+            public int RetinueSlotBaseCost { get; set; } = 100000;
+
+            [LocDisplayName("{=BLTBuyRetSlotIncreaseName}Retinue Slot Cost Increase"),
+             LocCategory("Limits", "{=1lHWj3nT}Limits"),
+             LocDescription("{=BLTBuyRetSlotIncreaseDesc}Additional gold cost added for each retinue slot already purchased."),
+             PropertyOrder(4), UsedImplicitly]
+            public int RetinueSlotCostIncrease { get; set; } = 10000;
+
             [LocDisplayName("{=VvdtvdQJ}Cost Tier 1"),
              LocCategory("Costs", "{=r7sc3Tvg}Costs"),
              LocDescription("{=9bvn5R5A}Gold cost for Tier 1 retinue"),
@@ -1301,6 +1357,10 @@ namespace BLTAdoptAHero
             public void GenerateDocumentation(IDocumentationGenerator generator)
             {
                 generator.PropertyValuePair("{=UhUpH8C8}Max retinue".Translate(), $"{MaxRetinueSize}");
+                if (AllowBuyingRetinueSlots)
+                {
+                    generator.PropertyValuePair("Retinue slot purchases", $"{RetinueSlotBaseCost}{Naming.Gold} + {RetinueSlotCostIncrease}{Naming.Gold} each purchased slot");
+                }
                 generator.PropertyValuePair("{=VBuncBq5}Tier costs".Translate(), $"1={CostTier1}{Naming.Gold}, 2={CostTier2}{Naming.Gold}, 3={CostTier3}{Naming.Gold}, 4={CostTier4}{Naming.Gold}, 5={CostTier5}{Naming.Gold}, 6={CostTier6}{Naming.Gold}");
                 var allowed = new List<string>();
                 if (UseHeroesCultureUnits) allowed.Add("{=R7rU0TbD}Same culture only".Translate());
@@ -1313,6 +1373,64 @@ namespace BLTAdoptAHero
             }
         }
 
+        public int GetPurchasedRetinueSlots(Hero hero)
+            => GetHeroData(hero).PurchasedRetinueSlots;
+
+        public int GetEffectiveMaxRetinueSize(Hero hero, RetinueSettings settings)
+            => settings.MaxRetinueSize
+               + GetPurchasedRetinueSlots(hero)
+               + (UpgradeBehavior.Current?.GetTotalRetinueSizeBonus(hero) ?? 0);
+
+        public int GetNextRetinueSlotCost(Hero hero, RetinueSettings settings)
+            => Math.Max(0, settings.RetinueSlotBaseCost)
+               + Math.Max(0, settings.RetinueSlotCostIncrease) * GetPurchasedRetinueSlots(hero);
+
+        public (bool success, string status) BuyRetinueSlots(Hero hero, RetinueSettings settings, int maxToBuy)
+        {
+            if (!settings.AllowBuyingRetinueSlots)
+            {
+                return (false, "Buying extra retinue slots is disabled.");
+            }
+
+            var heroData = GetHeroData(hero);
+            int heroGold = GetHeroGold(hero);
+            long totalCost = 0;
+            int purchased = 0;
+
+            while (maxToBuy-- > 0)
+            {
+                long cost = Math.Max(0, settings.RetinueSlotBaseCost)
+                            + (long)Math.Max(0, settings.RetinueSlotCostIncrease) * (heroData.PurchasedRetinueSlots + purchased);
+                if (cost <= 0)
+                {
+                    return (false, "Retinue slot cost must be greater than 0.");
+                }
+
+                if (totalCost + cost > heroGold)
+                {
+                    if (purchased == 0)
+                    {
+                        return (false, Naming.NotEnoughGold(cost > int.MaxValue ? int.MaxValue : (int)cost, heroGold));
+                    }
+                    break;
+                }
+
+                totalCost += cost;
+                purchased++;
+            }
+
+            if (purchased <= 0)
+            {
+                return (false, "No retinue slots were purchased.");
+            }
+
+            heroData.PurchasedRetinueSlots += purchased;
+            ChangeHeroGold(hero, -(int)totalCost, isSpending: true);
+
+            string slotText = purchased == 1 ? "slot" : "slots";
+            return (true, $"Bought {purchased} retinue {slotText} for {totalCost}{Naming.Gold}. Max retinue is now {GetEffectiveMaxRetinueSize(hero, settings)}.");
+        }
+
         public (bool success, string status) UpgradeRetinue(Hero hero, RetinueSettings settings, int maxToUpgrade)
         {
             var availableTroops = CampaignHelpers.AllCultures
@@ -1322,12 +1440,13 @@ namespace BLTAdoptAHero
                     var troopTypes = new List<CharacterObject>();
                     if (settings.UseBasicTroops && c.BasicTroop != null) troopTypes.Add(c.BasicTroop);
                     if (settings.UseEliteTroops && c.EliteBasicTroop != null) troopTypes.Add(c.EliteBasicTroop);
-                    if (settings.UseMilitiaTroops && (c.MeleeMilitiaTroop != null && c.RangedMilitiaTroop != null)) troopTypes.Add(c.MeleeMilitiaTroop); troopTypes.Add(c.RangedMilitiaTroop);
-                    if (settings.UseEliteMilitiaTroops && (c.MeleeEliteMilitiaTroop != null && c.RangedEliteMilitiaTroop != null)) troopTypes.Add(c.MeleeEliteMilitiaTroop); troopTypes.Add(c.RangedEliteMilitiaTroop);
+                    if (settings.UseMilitiaTroops) { if (c.MeleeMilitiaTroop != null) troopTypes.Add(c.MeleeMilitiaTroop); if (c.RangedMilitiaTroop != null) troopTypes.Add(c.RangedMilitiaTroop); }
+                    if (settings.UseEliteMilitiaTroops) { if (c.MeleeEliteMilitiaTroop != null) troopTypes.Add(c.MeleeEliteMilitiaTroop); if (c.RangedEliteMilitiaTroop != null) troopTypes.Add(c.RangedEliteMilitiaTroop); }
                     return troopTypes;
                 })
                 // At least 2 upgrade tiers available
-                .Where(c => (c.UpgradeTargets?.FirstOrDefault()?.UpgradeTargets?.Any() == true) || ((settings.UseMilitiaTroops || settings.UseEliteMilitiaTroops) && (c == c.Culture.MeleeMilitiaTroop || c == c.Culture.RangedMilitiaTroop || c == c.Culture.MeleeEliteMilitiaTroop || c == c.Culture.RangedEliteMilitiaTroop)))
+                .Where(TaomCompatibility.SupportedTroop)
+                .Where(c => AnnoDominiCompatibility.HasRetinueUpgradePath(c) || ((settings.UseMilitiaTroops || settings.UseEliteMilitiaTroops) && (c == c.Culture.MeleeMilitiaTroop || c == c.Culture.RangedMilitiaTroop || c == c.Culture.MeleeEliteMilitiaTroop || c == c.Culture.RangedEliteMilitiaTroop)))
                 .ToList();
 
             if (!availableTroops.Any())
@@ -1343,7 +1462,7 @@ namespace BLTAdoptAHero
             int totalCost = 0;
 
             var results = new List<string>();
-            int effectiveMaxRetinue = settings.MaxRetinueSize + (UpgradeBehavior.Current?.GetTotalRetinueSizeBonus(hero) ?? 0);
+            int effectiveMaxRetinue = GetEffectiveMaxRetinueSize(hero, settings);
 
             while (maxToUpgrade-- > 0)
             {
@@ -1380,7 +1499,7 @@ namespace BLTAdoptAHero
                     // upgrade the lowest tier unit
                     var retinueToUpgrade = heroRetinue
                         .OrderBy(h => h.TroopType.Tier)
-                        .FirstOrDefault(t => t.TroopType.UpgradeTargets?.Any() == true);
+                        .FirstOrDefault(t => t.TroopType.UpgradeTargets?.Any(TaomCompatibility.SupportedTroop) == true);
 
                     if (retinueToUpgrade != null)
                     {
@@ -1400,7 +1519,7 @@ namespace BLTAdoptAHero
                         totalCost += cost;
 
                         var oldTroopType = retinueToUpgrade.TroopType;
-                        retinueToUpgrade.TroopType = oldTroopType.UpgradeTargets.SelectRandom();
+                        retinueToUpgrade.TroopType = oldTroopType.UpgradeTargets.Where(TaomCompatibility.SupportedTroop).SelectRandom();
                         retinueToUpgrade.Level++;
                         if (retinueChanges.TryGetValue(retinueToUpgrade, out var upgradeRecord))
                         {
@@ -1613,12 +1732,13 @@ namespace BLTAdoptAHero
                     var troopTypes = new List<CharacterObject>();
                     if (settings.UseBasicTroops && c.BasicTroop != null) troopTypes.Add(c.BasicTroop);
                     if (settings.UseEliteTroops && c.EliteBasicTroop != null) troopTypes.Add(c.EliteBasicTroop);
-                    if (settings.UseMilitiaTroops && (c.MeleeMilitiaTroop != null && c.RangedMilitiaTroop != null)) troopTypes.Add(c.MeleeMilitiaTroop); troopTypes.Add(c.RangedMilitiaTroop);
-                    if (settings.UseEliteMilitiaTroops && (c.MeleeEliteMilitiaTroop != null && c.RangedEliteMilitiaTroop != null)) troopTypes.Add(c.MeleeEliteMilitiaTroop); troopTypes.Add(c.RangedEliteMilitiaTroop);
+                    if (settings.UseMilitiaTroops) { if (c.MeleeMilitiaTroop != null) troopTypes.Add(c.MeleeMilitiaTroop); if (c.RangedMilitiaTroop != null) troopTypes.Add(c.RangedMilitiaTroop); }
+                    if (settings.UseEliteMilitiaTroops) { if (c.MeleeEliteMilitiaTroop != null) troopTypes.Add(c.MeleeEliteMilitiaTroop); if (c.RangedEliteMilitiaTroop != null) troopTypes.Add(c.RangedEliteMilitiaTroop); }
                     return troopTypes;
                 })
                 // At least 2 upgrade tiers available
-                .Where(c => (c.UpgradeTargets?.FirstOrDefault()?.UpgradeTargets?.Any() == true) || ((settings.UseMilitiaTroops || settings.UseEliteMilitiaTroops) && (c == c.Culture.MeleeMilitiaTroop || c == c.Culture.RangedMilitiaTroop || c == c.Culture.MeleeEliteMilitiaTroop || c == c.Culture.RangedEliteMilitiaTroop)))
+                .Where(TaomCompatibility.SupportedTroop)
+                .Where(c => AnnoDominiCompatibility.HasRetinueUpgradePath(c) || ((settings.UseMilitiaTroops || settings.UseEliteMilitiaTroops) && (c == c.Culture.MeleeMilitiaTroop || c == c.Culture.RangedMilitiaTroop || c == c.Culture.MeleeEliteMilitiaTroop || c == c.Culture.RangedEliteMilitiaTroop)))
                 .ToList();
 
             if (!availableTroops.Any())
@@ -1672,7 +1792,7 @@ namespace BLTAdoptAHero
                     // upgrade the lowest tier unit
                     var Retinue2ToUpgrade = heroretinue2
                         .OrderBy(h => h.TroopType.Tier)
-                        .FirstOrDefault(t => t.TroopType.UpgradeTargets?.Any() == true);
+                        .FirstOrDefault(t => t.TroopType.UpgradeTargets?.Any(TaomCompatibility.SupportedTroop) == true);
 
                     if (Retinue2ToUpgrade != null)
                     {
@@ -1692,7 +1812,7 @@ namespace BLTAdoptAHero
                         totalCost += cost;
 
                         var oldTroopType = Retinue2ToUpgrade.TroopType;
-                        Retinue2ToUpgrade.TroopType = oldTroopType.UpgradeTargets.SelectRandom();
+                        Retinue2ToUpgrade.TroopType = oldTroopType.UpgradeTargets.Where(TaomCompatibility.SupportedTroop).SelectRandom();
                         Retinue2ToUpgrade.Level++;
                         if (retinue2Changes.TryGetValue(Retinue2ToUpgrade, out var upgradeRecord))
                         {

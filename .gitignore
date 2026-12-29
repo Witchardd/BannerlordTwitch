@@ -25,6 +25,7 @@ build-test-deploy/
 tools/.state/
 tools/BLTDashboardTunnel.local.json
 
+
 BannerlordTwitch/BannerlordTwitch/obj/
 
 BannerlordTwitch/BLTAdoptAHero/bin/
@@ -413,3 +414,7 @@ AutoTranslate/.venv/
 AutoTranslate/.key/
 
 .idea
+
+# Release notes are source documentation, not build output.
+!docs/releases/
+!docs/releases/**

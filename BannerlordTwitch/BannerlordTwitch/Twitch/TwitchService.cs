@@ -124,6 +124,8 @@ namespace BannerlordTwitch
 
         private readonly Settings settings;
         private CancellationToken token;
+        private readonly SemaphoreSlim eventSubSubscriptionGate = new(1, 1);
+        private string subscribedEventSubSessionId;
 
         private readonly ConcurrentDictionary<string, ChannelPointsCustomRewardRedemption> redemptionCache = new();
         private Bot bot;
@@ -150,12 +152,12 @@ namespace BannerlordTwitch
             {
                 Log.LogFeedSystem($"Affiliate spoofing enabled");
                 affiliateSpoofing = new Dummy.AffiliateSpoofingHttpCallHandler();
-                api = new TwitchAPI(http: affiliateSpoofing);
+                api = TwitchApiFactory.Create(affiliateSpoofing);
                 affiliateSpoofing.OnRewardRedeemed += OnRewardRedeemedInternal;
             }
             else
             {
-                api = new TwitchAPI(http: new CustomTwitchHttpClient());
+                api = TwitchApiFactory.Create(new CustomTwitchHttpClient());
             }
 
             //api.Settings.Secret = SECRET;
@@ -227,6 +229,7 @@ namespace BannerlordTwitch
 
                     //send authSettings.AccessToken
                     eventsub.OnEventSubServiceConnected += OnEventSubConnected;
+                    eventsub.OnEventSubServiceReconnected += OnEventSubReconnected;
                     eventsub.OnChannelPointsRewardsRedeemed += OnRewardRedeemed;
                     RegisterRewardsAsync();
 
@@ -271,24 +274,74 @@ namespace BannerlordTwitch
 
         private async void OnEventSubConnected(object o, WebsocketConnectedArgs args)
         {
+            await SubscribeToChannelPointsAsync();
+        }
+
+        private async void OnEventSubReconnected(object o, EventArgs args)
+        {
+            // A requested reconnect migrates existing subscriptions. Only create a
+            // subscription here when the initial attempt never reached Twitch.
+            if (string.IsNullOrWhiteSpace(subscribedEventSubSessionId))
+            {
+                await SubscribeToChannelPointsAsync();
+            }
+        }
+
+        private async Task SubscribeToChannelPointsAsync()
+        {
+            await eventSubSubscriptionGate.WaitAsync().ConfigureAwait(false);
             try
             {
+                // Twitch can announce the socket connection just before the
+                // session is usable by the EventSub REST endpoint.
+                await Task.Delay(250).ConfigureAwait(false);
+                var socket = eventsub;
+                var sessionId = socket?.SessionId;
+                if (_isDisposed || string.IsNullOrWhiteSpace(sessionId))
+                {
+                    Log.Info("[EventSub] Skipping channel-points subscription: no active WebSocket session.");
+                    return;
+                }
+
+                if (sessionId == subscribedEventSubSessionId)
+                {
+                    return;
+                }
+
                 var conditions = new Dictionary<string, string>
-        {
-            { "broadcaster_user_id", channelId }
-        };
+                {
+                    { "broadcaster_user_id", channelId }
+                };
                 var subscriptionResponse = await api.Helix.EventSub.CreateEventSubSubscriptionAsync(
                     "channel.channel_points_custom_reward_redemption.add",
                     "1",
                     conditions,
                     EventSubTransportMethod.Websocket,
-                    eventsub.SessionId);
+                    sessionId).ConfigureAwait(false);
 
+                if (eventsub != socket || eventsub?.SessionId != sessionId)
+                {
+                    Log.Info("[EventSub] WebSocket session changed while subscribing; waiting for the next connection.");
+                    return;
+                }
+
+                subscribedEventSubSessionId = sessionId;
                 Log.Info($"[EventSub] Subscribed to channel points, status: {subscriptionResponse.Subscriptions?.FirstOrDefault()?.Status}");
             }
             catch (Exception ex)
             {
-                Log.Error($"[EventSub] Failed to subscribe to channel points: {ex.Message}");
+                if (ex.Message?.IndexOf("Websocket transport session does not exist", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    Log.Info("[EventSub] Session expired while subscribing; retrying after reconnect.");
+                }
+                else
+                {
+                    Log.Error($"[EventSub] Failed to subscribe to channel points: {ex.Message}");
+                }
+            }
+            finally
+            {
+                eventSubSubscriptionGate.Release();
             }
         }
 
@@ -379,7 +432,7 @@ namespace BannerlordTwitch
             try
             {
                 var allRewards = await api.Helix.ChannelPoints.GetCustomRewardAsync(
-                    channelId, accessToken: authSettings.AccessToken, onlyManageableRewards: true);
+                    channelId, accessToken: authSettings.AccessToken, onlyManageableRewards: true).ConfigureAwait(false);
                 if (allRewards == null)
                 {
                     throw new Exception($"Couldn't retrieve channel point rewards");
@@ -390,7 +443,7 @@ namespace BannerlordTwitch
                     try
                     {
                         await api.Helix.ChannelPoints.DeleteCustomRewardAsync(
-                            channelId, r.Id, accessToken: authSettings.AccessToken);
+                            channelId, r.Id, accessToken: authSettings.AccessToken).ConfigureAwait(false);
                         Log.Info($"Removed reward {r.Title}");
                     }
                     catch (Exception ex)
@@ -402,7 +455,7 @@ namespace BannerlordTwitch
                 if (deleteTasks.Length > 0)
                 {
                     var allDeletesTask = Task.WhenAll(deleteTasks);
-                    var completedTask = await Task.WhenAny(allDeletesTask, Task.Delay(timeoutMs));
+                    var completedTask = await Task.WhenAny(allDeletesTask, Task.Delay(timeoutMs)).ConfigureAwait(false);
                     if (completedTask != allDeletesTask)
                     {
                         Log.Info($"Reward cleanup timed out after {timeoutMs}ms");
@@ -633,6 +686,8 @@ namespace BannerlordTwitch
             });
         }
 
+        internal Command FindEnabledCommand(string name) => settings.GetCommand(name);
+
         public void ExecuteOverlayRaw(string rawCommand, string userName)
         {
             if (string.IsNullOrWhiteSpace(rawCommand))
@@ -814,17 +869,24 @@ namespace BannerlordTwitch
                 return;
             }
 
-            _ = RemoveRewardsAsync(allowDuringDispose: true, timeoutMs: 3000);
+            WaitForShutdownTask(
+                RemoveRewardsAsync(allowDuringDispose: true, timeoutMs: 8000),
+                10000,
+                "Reward cleanup");
             _isDisposed = true;
             StopSim();
 
             if (eventsub != null)
             {
                 eventsub.OnEventSubServiceConnected -= OnEventSubConnected;
+                eventsub.OnEventSubServiceReconnected -= OnEventSubReconnected;
                 eventsub.OnChannelPointsRewardsRedeemed -= OnRewardRedeemed;
                 try
                 {
-                    _ = eventsub.StopAsync(CancellationToken.None);
+                    WaitForShutdownTask(
+                        Task.Run(async () => await eventsub.StopAsync(CancellationToken.None).ConfigureAwait(false)),
+                        3000,
+                        "EventSub shutdown");
                 }
                 catch (Exception ex)
                 {
@@ -849,6 +911,30 @@ namespace BannerlordTwitch
             bot = null;
             //pubSub?.Disconnect();
             Log.LogFeedSystem("{=mEcBdqNC}TwitchService stopped".Translate());
+        }
+
+        private static void WaitForShutdownTask(Task task, int timeoutMs, string operationName)
+        {
+            if (task == null)
+            {
+                return;
+            }
+
+            try
+            {
+                if (!task.Wait(timeoutMs))
+                {
+                    Log.Info($"[TwitchService] {operationName} did not finish within {timeoutMs}ms");
+                }
+            }
+            catch (AggregateException ex)
+            {
+                Log.Info($"[TwitchService] {operationName} failed during shutdown: {ex.GetBaseException().Message}");
+            }
+            catch (Exception ex)
+            {
+                Log.Info($"[TwitchService] {operationName} failed during shutdown: {ex.Message}");
+            }
         }
 
         public void Dispose()

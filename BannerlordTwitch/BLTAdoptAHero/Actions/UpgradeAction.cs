@@ -367,6 +367,36 @@ namespace BLTAdoptAHero.Actions
 
         public override Type HandlerConfigType => typeof(Settings);
 
+        internal void PurchaseFromDashboard(Hero hero, Settings settings, string upgradeId,
+            string clanId, string settlementId, Action<string> ok, Action<string> fail)
+        {
+            if (hero == null) { fail(AdoptAHero.NoHeroMessage); return; }
+            if (Mission.Current != null) { fail("Upgrades can only be purchased on the campaign map."); return; }
+            var config = GlobalCommonConfig.Get();
+            var behavior = UpgradeBehavior.Current;
+            if (config == null || behavior == null) { fail("Campaign upgrades are unavailable."); return; }
+
+            behavior.AccumulateWhenFull = settings.AccumulateWhenFull;
+            behavior.IndependentClansCountAsLords = settings.IndependentClansCountAsLords;
+            behavior.IndependentClansCountAsMercs = settings.IndependentClansCountAsMercs;
+
+            if (settlementId == null)
+            {
+                if (hero.Clan == null || hero.Clan.StringId != clanId)
+                { fail("Select your current clan to purchase this upgrade."); return; }
+                var upgrade = config.ClanUpgrades?.FirstOrDefault(u => string.Equals(u.ID, upgradeId, OIC));
+                if (upgrade == null) { fail("That clan upgrade no longer exists."); return; }
+                PurchaseClanUpgrade(upgrade.ID, hero, settings, config, false, ok, fail);
+                return;
+            }
+
+            var settlement = Settlement.All.FirstOrDefault(s => s.StringId == settlementId && (s.IsTown || s.IsCastle));
+            var fiefUpgrade = config.FiefUpgrades?.FirstOrDefault(u => string.Equals(u.ID, upgradeId, OIC));
+            if (settlement == null || fiefUpgrade == null)
+            { fail("That fief or upgrade no longer exists."); return; }
+            PurchaseFiefUpgrade(settlement, fiefUpgrade.ID, hero, settings, config, false, ok, fail);
+        }
+
         protected override void ExecuteInternal(Hero adoptedHero, ReplyContext context, object config, Action<string> onSuccess, Action<string> onFailure)
         {
             if (config is not Settings settings) { onFailure("Invalid configuration"); return; }
@@ -721,6 +751,15 @@ namespace BLTAdoptAHero.Actions
         {
             var settlement = FindSettlement(name);
             if (settlement == null) { fail($"Settlement '{name}' not found"); return; }
+            PurchaseFiefUpgrade(settlement, upgradeId, hero, settings, gc, autoBuy, ok, fail);
+        }
+
+        private void PurchaseFiefUpgrade(
+            Settlement settlement, string upgradeId,
+            Hero hero, Settings settings, GlobalCommonConfig gc,
+            bool autoBuy,
+            Action<string> ok, Action<string> fail)
+        {
             if (settlement.Town == null) { fail("Only towns and castles can have upgrades"); return; }
 
             // Permission check

@@ -46,7 +46,29 @@
                 <Setter Property="Padding" Value="5" />
             </Style>
         </DockPanel.Resources>
-        <TabControl Name="TabControl" SelectedIndex="0" Background="LightGray" >
+        <TabControl Name="TabControl" SelectedIndex="1" Background="LightGray" >
+            <TabItem Header="Migration">
+                <DockPanel Margin="16">
+                    <StackPanel DockPanel.Dock="Top" x:Name="MigrationControls">
+                        <TextBlock FontSize="20" Text="BLT Character Migration"/>
+                        <TextBlock Text="Load your old campaign to export its living viewer characters. In the new campaign, preview the archive, then import. Character development, equipment, retinue, BLT gold, and achievements travel with them."/>
+                        <TextBlock Text="Use matching game and BLT configurations and mod content. Family, clans, parties, and holdings start fresh. Save your destination campaign before importing. If an import fails, reload that pre-import save."/>
+                        <StackPanel Orientation="Horizontal" Margin="4 8">
+                            <TextBlock Text="Export viewer (leave blank for everyone):" VerticalAlignment="Center"/>
+                            <TextBox x:Name="MigrationExportViewer" Width="220" Margin="8 0" VerticalContentAlignment="Center"/>
+                        </StackPanel>
+                        <WrapPanel>
+                            <Button Click="MigrationExport_OnClick" Content="Export BLT Roster"/>
+                            <Button Click="MigrationPreview_OnClick" Content="Preview Import"/>
+                            <Button x:Name="MigrationImportButton" Click="MigrationImport_OnClick" Content="Import Previewed Roster" IsEnabled="False"/>
+                            <Button Click="MigrationVerify_OnClick" Content="Verify Import After Reload"/>
+                        </WrapPanel>
+                    </StackPanel>
+                    <TextBox x:Name="MigrationReport" IsReadOnly="True" TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                             Text="Open a campaign and return to the campaign map to use migration."/>
+                </DockPanel>
+            </TabItem>
             <TabItem>
                 <TabItem.Header>
                     <TextBlock Margin="10 2">Configuration</TextBlock>
@@ -233,7 +255,7 @@
                                 <StackPanel Orientation="Horizontal" Name="AuthTokenTestFailure" Visibility="Collapsed">
                                     <fa:ImageAwesome Icon="Ban" Height="20" Width="20" Foreground="OrangeRed"/>
                                     <TextBlock Margin="0" VerticalAlignment="Center" Foreground="OrangeRed" 
-                                               FontWeight="Bold">Not Authorized</TextBlock>
+                                               Name="AuthTokenTestFailureText" FontWeight="Bold">Not Authorized</TextBlock>
                                 </StackPanel>
                             </StackPanel>
                         </StackPanel>

@@ -21,7 +21,7 @@ namespace BannerlordTwitch.Dummy
             IHttpCallHandler http = null,
             ILogger<TwitchHttpClient> logger = null)
         {
-            httpCallHandlerImplementation = http ?? new TwitchHttpClient(logger);
+            httpCallHandlerImplementation = http ?? TwitchApiFactory.CreateDefaultHttpClient(logger);
         }
 
         public delegate Task<KeyValuePair<int, string>> RedirectHandler(string payload, string clientId, string accessToken, Func<Task<KeyValuePair<int, string>>> realCall, Dictionary<string, string[]> urlParams);

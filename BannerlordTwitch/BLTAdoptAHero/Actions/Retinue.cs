@@ -84,6 +84,46 @@ namespace BLTAdoptAHero
                     return; // exit after clear
                 }
 
+                if (string.Compare(args[0], "slot", StringComparison.CurrentCultureIgnoreCase) == 0
+                    || string.Compare(args[0], "slots", StringComparison.CurrentCultureIgnoreCase) == 0
+                    || string.Compare(args[0], "buy", StringComparison.CurrentCultureIgnoreCase) == 0)
+                {
+                    int numToBuy = 1;
+                    int countArgIndex = 1;
+
+                    if (string.Compare(args[0], "buy", StringComparison.CurrentCultureIgnoreCase) == 0)
+                    {
+                        if (args.Length > 1
+                            && (string.Compare(args[1], "slot", StringComparison.CurrentCultureIgnoreCase) == 0
+                                || string.Compare(args[1], "slots", StringComparison.CurrentCultureIgnoreCase) == 0))
+                        {
+                            countArgIndex = 2;
+                        }
+                    }
+
+                    if (args.Length > countArgIndex)
+                    {
+                        if (string.Compare(args[countArgIndex], "all", StringComparison.CurrentCultureIgnoreCase) == 0)
+                        {
+                            numToBuy = int.MaxValue;
+                        }
+                        else if (!int.TryParse(args[countArgIndex], out numToBuy) || numToBuy <= 0)
+                        {
+                            onFailure(context.ArgsErrorMessage("slot, slots, buy slot, or buy slots (number, or all)"));
+                            return;
+                        }
+                    }
+
+                    (bool slotSuccess, string slotStatus) = BLTAdoptAHeroCampaignBehavior.Current
+                        .BuyRetinueSlots(adoptedHero, settings.Retinue, numToBuy);
+
+                    if (slotSuccess)
+                        onSuccess(slotStatus);
+                    else
+                        onFailure(slotStatus);
+                    return;
+                }
+
                 // Handle upgrades (!retinue all or !retinue <number>)
                 if (string.Compare(args[0], "all", StringComparison.CurrentCultureIgnoreCase) == 0)
                 {

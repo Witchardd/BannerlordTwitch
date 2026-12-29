@@ -192,6 +192,25 @@ button:disabled {
     background: #183423;
 }
 
+.upgrade-purchase-result {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 20;
+    max-width: min(420px, calc(100vw - 32px));
+    box-sizing: border-box;
+    padding: 12px 16px;
+    border: 1px solid #3b7764;
+    border-radius: 8px;
+    background: #15232d;
+    color: #edf6ff;
+    pointer-events: none;
+}
+
+.upgrade-purchase-result.error {
+    border-color: #bb7070;
+}
+
 .battle-board-result {
     min-height: 18px;
     margin-top: 10px;
@@ -376,6 +395,59 @@ button:disabled {
     gap: 12px;
 }
 
+.town-projects {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid #34485a;
+}
+
+.town-projects summary {
+    cursor: pointer;
+    color: #edcf9b;
+    font-weight: 600;
+}
+
+.town-project-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+    gap: 10px;
+}
+
+.town-project-card,
+.project-funding {
+    padding: 12px;
+    background: #141e27;
+    border: 1px solid #61523b;
+    border-radius: 8px;
+}
+
+.town-project-card p,
+.project-construction {
+    font-size: 12px;
+    line-height: 1.5;
+    color: #b8c6d6;
+}
+
+.town-project-card button {
+    width: 100%;
+    margin-top: 10px;
+}
+
+.project-funding .upgrade-actions {
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+.fief-upgrades {
+    margin-top: 18px;
+}
+
+.fief-upgrades h4 {
+    margin: 0 0 10px;
+    color: #dce6f2;
+    font-size: 14px;
+}
+
 .bonus-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -525,6 +597,207 @@ button:disabled {
     justify-content: space-between;
     gap: 10px;
     margin-bottom: 6px;
+}
+
+.upgrade-cost {
+    flex: 0 0 auto;
+    color: #9fd4b7;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.upgrade-description {
+    color: #cbd6e3;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.upgrade-id {
+    margin-top: 8px;
+    color: #71869d;
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+.upgrade-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.upgrade-actions button {
+    flex: 1;
+    padding: 7px 9px;
+    font-size: 12px;
+}
+
+.upgrade-actions [data-purchase-upgrade] {
+    border-color: #2e6d50;
+    background: #173728;
+}
+
+.class-summary,
+.related-details {
+    padding: 14px;
+    border: 1px solid #27384a;
+    border-radius: 8px;
+    background: #10171f;
+}
+
+.class-summary > .subtle {
+    margin-top: 6px;
+    line-height: 1.45;
+}
+
+.active-power-state,
+.power-card-heading,
+.related-heading,
+.building-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.active-power-state {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #223042;
+}
+
+.active-power-state span,
+.power-card-heading span,
+.related-heading span,
+.building-row span {
+    color: #9fb0c3;
+    font-size: 12px;
+}
+
+.power-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.power-card {
+    padding: 12px;
+    border: 1px solid #33506c;
+    border-radius: 8px;
+    background: #10171f;
+}
+
+.power-card.locked {
+    border-color: #4c3942;
+    opacity: 0.72;
+}
+
+.power-description {
+    margin-top: 8px;
+    color: #cbd6e3;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.power-requirement {
+    margin-top: 8px;
+    color: #8dbca1;
+    font-size: 11px;
+}
+
+.power-next-tier {
+    color: #9fc8f5;
+}
+
+.power-next-tier span {
+    color: #7f94aa;
+    margin-left: 3px;
+}
+
+.power-card.locked .power-requirement {
+    color: #d0a2ad;
+}
+
+.entity-card-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.entity-card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 10px;
+    text-align: left;
+}
+
+.entity-card span,
+.entity-card small {
+    color: #9fb0c3;
+    font-size: 11px;
+}
+
+.entity-card strong {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.entity-card.selected {
+    border-color: #4c78a6;
+    background: #1d3043;
+}
+
+.related-heading {
+    align-items: flex-start;
+    margin-bottom: 14px;
+}
+
+.related-heading > div:first-child {
+    display: grid;
+    gap: 4px;
+}
+
+.option-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 12px;
+}
+
+.option-chip {
+    padding: 4px 9px;
+    border: 1px solid #34485d;
+    border-radius: 999px;
+    color: #b8c9da;
+    font-size: 11px;
+}
+
+.compact-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.building-list {
+    display: grid;
+    gap: 7px;
+    margin-top: 14px;
+}
+
+.building-row {
+    padding: 9px 10px;
+    border: 1px solid #223042;
+    border-radius: 6px;
+}
+
+.building-row > div {
+    display: grid;
+    gap: 3px;
 }
 
 .upgrade-meta {
@@ -727,7 +1000,8 @@ tbody tr:last-child td {
 
     .dashboard-grid-secondary,
     .upgrade-columns,
-    .inventory-layout {
+    .inventory-layout,
+    .power-grid {
         grid-template-columns: 1fr;
     }
 }
@@ -741,7 +1015,9 @@ tbody tr:last-child td {
     .kingdom-grid,
     .detail-grid,
     .bonus-grid,
-    .inventory-grid {
+    .inventory-grid,
+    .entity-card-list,
+    .compact-stats {
         grid-template-columns: 1fr;
     }
 

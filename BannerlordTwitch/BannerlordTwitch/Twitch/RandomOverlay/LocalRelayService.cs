@@ -159,6 +159,9 @@ namespace BannerlordTwitch
 
     public static class OverlayCommandRouter
     {
+        public static Command FindEnabledCommand(string name)
+            => BLTModule.TwitchService?.FindEnabledCommand(name);
+
         public static void ExecuteRaw(string rawCommand, string userName)
         {
             MainThreadSync.Run(() =>

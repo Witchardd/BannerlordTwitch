@@ -34,7 +34,10 @@ namespace BannerlordTwitch
                 this.authSettings = authSettings;
                 this.channel = channel;
 
-                var api = new TwitchAPI();
+                // Bannerlord's runtime needs the same HTTP handler used by the
+                // broadcaster connection. TwitchLib's default handler can fail
+                // before the bot has a chance to connect.
+                var api = TwitchApiFactory.Create(new CustomTwitchHttpClient());
 
                 //api.Settings.Secret = SECRET;
                 api.Settings.ClientId = authSettings.ClientID;
@@ -45,10 +48,16 @@ namespace BannerlordTwitch
                 {
                     if (t.IsFaulted)
                     {
-                        Log.LogFeedSystem($"Bot connection failed: {t.Exception?.Message}");
+                        Log.LogFeedSystem($"Bot connection failed: {t.Exception?.GetBaseException().Message ?? "Unknown error"}");
                         return;
                     }
-                    var user = t.Result.Users.First();
+
+                    var user = t.Result.Users.FirstOrDefault();
+                    if (user == null)
+                    {
+                        Log.LogFeedSystem("Bot connection failed: Twitch did not return a bot account.");
+                        return;
+                    }
 
                     Log.Info($"Bot user is {user.Login}");
                     botUserName = user.Login;
@@ -72,7 +81,7 @@ namespace BannerlordTwitch
                     client.OnDisconnected -= Client_OnDisconnected;
                     client.Disconnect();
                 }
-                client = new TwitchClient(customClient);
+                client = TwitchApiFactory.CreateChatClient(customClient);
                 client.Initialize(credentials, channel);
 
                 client.OnLog += Client_OnLog;

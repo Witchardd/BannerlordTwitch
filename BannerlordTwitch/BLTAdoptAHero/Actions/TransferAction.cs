@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using BannerlordTwitch;
@@ -36,7 +37,7 @@ namespace BLTAdoptAHero.Actions
 
             [LocDisplayName("{=AllowKingsToForceTransfers}Allow Kings To Force Transfers"),
              LocCategory("Restrictions", "{=RestrictionsCat}Restrictions"),
-             LocDescription("{=AllowKingsToForceTransfersDesc}Allow kingdom rulers to forcibly transfer settlements between kingdoms using 'force'"),
+             LocDescription("{=AllowKingsToForceTransfersDesc}Allow kingdom rulers to forcibly transfer settlements between clans or kingdoms"),
              PropertyOrder(3), UsedImplicitly]
             public bool AllowKingsToForceTransfers { get; set; } = true;
 
@@ -83,164 +84,81 @@ namespace BLTAdoptAHero.Actions
                 return;
             }
 
-            if (context.Args.IsEmpty())
+            if (adoptedHero.Clan == null)
             {
-                onFailure("Usage: [force] <settlement> <clan|hero [BLT]>");
+                onFailure("You are not in a clan.");
                 return;
             }
 
-            var parts = context.Args.Split(' ', (char)StringSplitOptions.RemoveEmptyEntries);
-            int idx = 0;
-            bool isForce = false;
-
-            // optional "force" token
-            if (parts.Length > 0 && parts[0].Equals("force", StringComparison.OrdinalIgnoreCase))
+            if (context.Args.IsEmpty())
             {
-                isForce = true;
-                idx = 1;
+                onFailure("Usage: <settlement> <clan|hero>. Example: !transfer Pen Cannoc Dey Muroc");
+                return;
+            }
+
+            var parts = context.Args.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            int idx = 0;
+            bool explicitForce = false;
+
+            // Optional legacy tokens. "force" is now the default behavior where rules allow it.
+            while (idx < parts.Length)
+            {
+                if (parts[idx].Equals("force", StringComparison.OrdinalIgnoreCase))
+                {
+                    explicitForce = true;
+                    idx++;
+                    continue;
+                }
+
+                if (parts[idx].Equals("fief", StringComparison.OrdinalIgnoreCase)
+                    || parts[idx].Equals("settlement", StringComparison.OrdinalIgnoreCase))
+                {
+                    idx++;
+                    continue;
+                }
+
+                break;
             }
 
             // validate remaining args
             if (parts.Length - idx < 2)
             {
-                onFailure("Usage: [force] <settlement> <clan|hero [BLT]>");
+                onFailure("Usage: <settlement> <clan|hero>. Example: !transfer Pen Cannoc Dey Muroc");
                 return;
             }
 
-            // target settlement name may be multiple words; hero/clan is last token
-            bool endtag = false;
-            string targetSpecifier = parts[parts.Length - 1]; // last token
-            string settlementName = null;
-            if (targetSpecifier == "[BLT]")
+            var transferTarget = ResolveTransferTarget(parts.Skip(idx).ToArray());
+            if (transferTarget == null)
             {
-                targetSpecifier = parts[parts.Length - 2] + " [BLT]";
-                endtag = true;
-            }
-            else if (targetSpecifier == "[DEV]")
-            {
-                targetSpecifier = parts[parts.Length - 2] + " [DEV]";
-                endtag = true;
-            }
-            else
-            {
-                targetSpecifier = parts[parts.Length - 1];
-                endtag = false;
-            }
-
-            if (!endtag)
-            {
-                settlementName = string.Join(" ", parts.Skip(idx).Take(parts.Length - idx - 1)).Trim();
-            }
-            else
-            {
-                settlementName = string.Join(" ", parts.Skip(idx).Take(parts.Length - idx - 2)).Trim();
-            }
-
-            if (string.IsNullOrWhiteSpace(settlementName))
-            {
-                onFailure("Invalid settlement name.");
+                onFailure("Could not match that fief and clan/hero. Try more of each name, like: !transfer Pen Cannoc Dey Muroc");
                 return;
             }
 
-            // find settlement
-            Settlement targetSettlement = FindSettlement(settlementName);
+            Settlement targetSettlement = transferTarget.Settlement;
+            Clan targetClan = transferTarget.TargetClan;
+
             if (targetSettlement == null)
             {
-                onFailure($"Settlement '{settlementName}' not found.");
+                onFailure($"Settlement '{transferTarget.SettlementInput}' not found.");
                 return;
             }
 
-            // Resolve clan/hero
-            // Try hero first
-            Hero targetHero = FindHero(targetSpecifier);
-            Hero targetBLTHero = FindHero(targetSpecifier.Add(" [BLT]", false));
-            Hero targetDEVHero = FindHero(targetSpecifier.Add(" [DEV]", false));
-            Clan targetClan = null;
-            if (targetHero != null)
+            if (targetClan == null)
             {
-                if (targetHero.Clan == null)
-                {
-                    onFailure($"Hero '{targetHero.Name}' is not in a clan.");
-                    return;
-                }
-
-                // The hero must be the leader of their clan per requirement
-                if (targetHero != targetHero.Clan.Leader)
-                {
-                    onFailure($"Hero '{targetHero.Name}' is not the leader of clan '{targetHero.Clan.Name}'. Transfers must specify a clan leader.");
-                    return;
-                }
-
-                targetClan = targetHero.Clan;
+                onFailure($"Could not find a hero or clan named '{transferTarget.TargetInput}'.");
+                return;
             }
-            else if (targetBLTHero != null)
+
+            if (!targetSettlement.IsFortification || targetSettlement.Town == null)
             {
-                if (targetBLTHero.Clan == null)
-                {
-                    onFailure($"Hero '{targetBLTHero.Name}' is not in a clan.");
-                    return;
-                }
-
-                // The hero must be the leader of their clan per requirement
-                if (targetBLTHero != targetBLTHero.Clan.Leader)
-                {
-                    onFailure($"Hero '{targetBLTHero.Name}' is not the leader of clan '{targetBLTHero.Clan.Name}'. Transfers must specify a clan leader.");
-                    return;
-                }
-
-                targetClan = targetBLTHero.Clan;
+                onFailure($"{targetSettlement.Name} is not a town or castle and cannot be transferred.");
+                return;
             }
-            else if (targetDEVHero != null)
+
+            if (targetClan.Leader == null)
             {
-                if (targetDEVHero.Clan == null)
-                {
-                    onFailure($"Hero '{targetDEVHero.Name}' is not in a clan.");
-                    return;
-                }
-
-                // The hero must be the leader of their clan per requirement
-                if (targetDEVHero != targetDEVHero.Clan.Leader)
-                {
-                    onFailure($"Hero '{targetDEVHero.Name}' is not the leader of clan '{targetDEVHero.Clan.Name}'. Transfers must specify a clan leader.");
-                    return;
-                }
-
-                targetClan = targetDEVHero.Clan;
-            }
-            else
-            {
-                // Try clan by name
-                targetClan = FindClan(targetSpecifier);
-                var targetBLTClan = FindClan("[BLT Clan]".Add(targetSpecifier, false));
-                var safetargetBLTClan = FindClan("[BLT Clan] ".Add(targetSpecifier, false));
-                var targetVassalClan = FindClan("[Vassal]".Add(targetSpecifier, false));
-                var safetargetVassalClan = FindClan("[Vassal] ".Add(targetSpecifier, false));
-
-                if (targetClan == null)
-                {
-                    if (targetBLTClan != null)
-                    {
-                        targetClan = targetBLTClan;
-                    }
-                    else if (safetargetBLTClan != null)
-                    {
-                        targetClan = safetargetBLTClan;
-                    }
-                    else if (targetVassalClan != null)
-                    {
-                        targetClan = targetVassalClan;
-                    }
-                    else if (safetargetVassalClan != null)
-                    {
-                        targetClan = safetargetVassalClan;
-                    }
-                }
-
-                if (targetClan == null)
-                {
-                    onFailure($"Could not find a hero or clan named '{targetSpecifier}'.");
-                    return;
-                }
+                onFailure($"{targetClan.Name} has no clan leader and cannot receive a fief.");
+                return;
             }
 
             // Permission checks for the issuer
@@ -250,8 +168,8 @@ namespace BLTAdoptAHero.Actions
                 return;
             }
 
-            // Check ownership: only the owning clan (by default) or kingdom ruler (with force & config) may transfer
-            var owningClan = targetSettlement.Owner.Clan;
+            // Check ownership: only the owning clan (by default) or kingdom ruler (with config) may transfer
+            var owningClan = targetSettlement.OwnerClan ?? targetSettlement.Owner?.Clan;
             if (owningClan == null)
             {
                 onFailure("This settlement has no owning clan and cannot be transferred.");
@@ -260,7 +178,7 @@ namespace BLTAdoptAHero.Actions
 
             // If issuer's clan is the owner, allow them to transfer (they can give away their own fief)
             bool issuerOwnsSettlement = adoptedHero.Clan != null && adoptedHero.Clan == owningClan;
-            foreach (Clan vassal in VassalBehavior.Current.GetVassalClans(adoptedHero.Clan))
+            foreach (Clan vassal in VassalBehavior.Current?.GetVassalClans(adoptedHero.Clan) ?? Enumerable.Empty<Clan>())
             {
                 if (vassal == owningClan)
                 {
@@ -303,18 +221,13 @@ namespace BLTAdoptAHero.Actions
 
             if (kingdomsDiffer)
             {
-                // If 'force' is used, ensure only owner kingdom rulers may force a transfer between kingdoms when config forbids non-forced cross-kingdom transfers.
+                // Ensure only owner kingdom rulers may force a transfer between kingdoms.
                 // !settings.AllowKingsToForceTransfers && !issuerIsOwnerKing
                 if (settings.AllowKingsToForceTransfers)
                 {
                     if (!issuerIsOwnerKing)
                     {
                         onFailure("Only the kingdom ruler can do cross-kingdom transfers.");
-                        return;
-                    }
-                    if (!isForce)
-                    {
-                        onFailure("Cross-kingdom transfers require force transfers, use !transfer force.");
                         return;
                     }
                 }
@@ -326,12 +239,12 @@ namespace BLTAdoptAHero.Actions
             }
             else
             {
-                // same kingdom: 'force' may be used by owner king to override normal restrictions
+                // same kingdom: owner king may override normal restrictions when enabled
                 if (!issuerOwnsSettlement)
                 {
-                    if (issuerIsOwnerKing && !isForce)
+                    if (issuerIsOwnerKing && !settings.AllowKingsToForceTransfers)
                     {
-                        onFailure("Kingdom ruler must use 'force' to move settlements that are not their clan's.");
+                        onFailure("Kingdom ruler forced transfers are disabled.");
                         return;
                     }
                 }
@@ -348,7 +261,7 @@ namespace BLTAdoptAHero.Actions
                 onFailure($"{targetClan.Name} is a Mercenary, which cannot own land.");
                 return;
             }
-            if (targetSettlement.Town.Governor != null)
+            if (targetSettlement.Town?.Governor != null)
             {
                 ChangeGovernorAction.RemoveGovernorOfIfExists(targetSettlement.Town);
             }
@@ -360,8 +273,9 @@ namespace BLTAdoptAHero.Actions
                 // If forced by king, use ApplyByKingDecision(Hero, Settlement)
                 // Otherwise use ApplyByDefault(Hero, Settlement) — this keeps it simple and stable across versions.
                 var newOwnerHero = targetClan.Leader;
+                bool useKingDecision = explicitForce || kingdomsDiffer || (!issuerOwnsSettlement && issuerIsOwnerKing);
 
-                if (isForce)
+                if (useKingDecision)
                 {
                     try
                     {
@@ -396,9 +310,8 @@ namespace BLTAdoptAHero.Actions
                 }
 
                 // Success message
-                string mode = isForce ? "forcibly " : "";
-                onSuccess($"{adoptedHero.Name} {mode}transferred {targetSettlement.Name} to clan {targetClan.Name} (leader: {newOwnerHero.Name}).");
-                Log.ShowInformation($"{adoptedHero.Name} {mode}transferred {targetSettlement.Name} to clan {targetClan.Name}.", adoptedHero.CharacterObject, Log.Sound.Notification1);
+                onSuccess($"{adoptedHero.Name} transferred {targetSettlement.Name} to clan {targetClan.Name} (leader: {newOwnerHero.Name}).");
+                Log.ShowInformation($"{adoptedHero.Name} transferred {targetSettlement.Name} to clan {targetClan.Name}.", adoptedHero.CharacterObject, Log.Sound.Notification1);
             }
             catch (Exception ex)
             {
@@ -406,50 +319,249 @@ namespace BLTAdoptAHero.Actions
             }
         }
 
-        // Helper: find settlement by exact case-insensitive name
-        private Settlement FindSettlement(string name)
+        private TransferTarget ResolveTransferTarget(string[] tokens)
         {
-            if (string.IsNullOrWhiteSpace(name)) return null;
-            var settlement = Settlement.All.FirstOrDefault(s => s?.Name?.ToString().Equals(name, StringComparison.OrdinalIgnoreCase) == true);
-            if (settlement.IsVillage)
-            {
-                name = name.Add(" Castle", false);
-                settlement = Settlement.All.FirstOrDefault(s => s?.Name?.ToString().Equals(name, StringComparison.OrdinalIgnoreCase) == true);
-            }
-            return settlement;
-        }
+            TransferTarget best = null;
+            int bestScore = 0;
 
-        // Helper: best-effort find hero by name (search all known heroes)
-        private Hero FindHero(string name)
-        {
-            if (string.IsNullOrWhiteSpace(name)) return null;
-            try
+            for (int split = 1; split < tokens.Length; split++)
             {
-                var list = Hero.AllAliveHeroes?.Where(h => h.IsClanLeader).ToArray();
+                string settlementInput = string.Join(" ", tokens.Take(split)).Trim();
+                string targetInput = string.Join(" ", tokens.Skip(split)).Trim();
 
-                if (list != null)
+                var settlement = FindSettlementMatch(settlementInput);
+                var target = FindTargetMatch(targetInput);
+                if (settlement?.Settlement == null || target?.Clan == null) continue;
+
+                int score = settlement.Score + target.Score;
+                if (settlement.Settlement.IsFortification) score += 25;
+                if (target.MatchedHero != null) score += 10;
+
+                if (score > bestScore)
                 {
-                    return list.FirstOrDefault(h => h != null && h.Name?.ToString().Split(' ').First().Equals(name.Split(' ').First(), StringComparison.OrdinalIgnoreCase) == true);
+                    bestScore = score;
+                    best = new TransferTarget
+                    {
+                        Settlement = settlement.Settlement,
+                        TargetClan = target.Clan,
+                        MatchedHero = target.MatchedHero,
+                        SettlementInput = settlementInput,
+                        TargetInput = targetInput
+                    };
                 }
             }
-            catch { }
 
-            return null;
+            return best;
         }
 
-        // Helper: find clan by name
-        private Clan FindClan(string name)
+        private SettlementMatch FindSettlementMatch(string name)
         {
             if (string.IsNullOrWhiteSpace(name)) return null;
+
+            var fortification = Settlement.All
+                .Where(s => s?.IsFortification == true && s.Name != null)
+                .Select(s => new SettlementMatch { Settlement = s, Score = ScoreNameMatch(name, s.Name.ToString()) })
+                .Where(m => m.Score > 0)
+                .OrderByDescending(m => m.Score)
+                .ThenBy(m => m.Settlement.Name.ToString().Length)
+                .ThenBy(m => m.Settlement.Name.ToString())
+                .FirstOrDefault();
+
+            if (fortification != null) return fortification;
+
+            var village = Settlement.All
+                .Where(s => s?.IsVillage == true && s.Name != null)
+                .Select(s => new SettlementMatch { Settlement = s, Score = ScoreNameMatch(name, s.Name.ToString()) })
+                .Where(m => m.Score > 0)
+                .OrderByDescending(m => m.Score)
+                .ThenBy(m => m.Settlement.Name.ToString().Length)
+                .ThenBy(m => m.Settlement.Name.ToString())
+                .FirstOrDefault();
+
+            if (village == null) return null;
+
+            string castleName = village.Settlement.Name.ToString().Add(" Castle", false);
+            var castle = Settlement.All.FirstOrDefault(s =>
+                s?.IsFortification == true
+                && s.Name?.ToString().Equals(castleName, StringComparison.OrdinalIgnoreCase) == true);
+
+            return castle != null
+                ? new SettlementMatch { Settlement = castle, Score = village.Score - 50 }
+                : village;
+        }
+
+        private TargetMatch FindTargetMatch(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+
+            var clanMatch = GetClanCandidates()
+                .Select(c => new TargetMatch { Clan = c, Score = ScoreNameMatch(name, c.Name.ToString()) })
+                .Where(m => m.Score > 0)
+                .OrderByDescending(m => m.Score)
+                .ThenBy(m => m.Clan.Name.ToString().Length)
+                .ThenBy(m => m.Clan.Name.ToString())
+                .FirstOrDefault();
+
+            var heroMatch = GetHeroCandidates()
+                .Select(h => new TargetMatch
+                {
+                    Clan = h.Clan,
+                    MatchedHero = h,
+                    Score = ScoreNameMatch(name, h.Name.ToString())
+                })
+                .Where(m => m.Clan != null && m.Score > 0)
+                .OrderByDescending(m => m.Score)
+                .ThenBy(m => m.MatchedHero.Name.ToString().Length)
+                .ThenBy(m => m.MatchedHero.Name.ToString())
+                .FirstOrDefault();
+
+            if (clanMatch == null) return heroMatch;
+            if (heroMatch == null) return clanMatch;
+
+            return heroMatch.Score + 10 > clanMatch.Score ? heroMatch : clanMatch;
+        }
+
+        private static IEnumerable<Clan> GetClanCandidates()
+        {
             try
             {
-                return Clan.All.FirstOrDefault(c => c != null && c.Name?.ToString().Equals(name, StringComparison.OrdinalIgnoreCase) == true);
+                return Clan.All?.Where(c => c != null && !c.IsEliminated && c.Name != null).ToArray()
+                       ?? Enumerable.Empty<Clan>();
             }
             catch
             {
-                // defensive fallback
-                return Campaign.Current?.Clans?.FirstOrDefault(c => c != null && c.Name?.ToString().Equals(name, StringComparison.OrdinalIgnoreCase) == true);
+                return Campaign.Current?.Clans?.Where(c => c != null && !c.IsEliminated && c.Name != null).ToArray()
+                       ?? Enumerable.Empty<Clan>();
             }
+        }
+
+        private static IEnumerable<Hero> GetHeroCandidates()
+        {
+            try
+            {
+                return Hero.AllAliveHeroes?
+                           .Where(h => h?.Clan != null && h.Name != null)
+                           .ToArray()
+                       ?? Enumerable.Empty<Hero>();
+            }
+            catch
+            {
+                return Enumerable.Empty<Hero>();
+            }
+        }
+
+        private static int ScoreNameMatch(string query, string candidate)
+        {
+            var queryTokens = TokenizeName(query);
+            var candidateTokens = TokenizeName(candidate);
+            if (queryTokens.Count == 0 || candidateTokens.Count == 0) return 0;
+
+            string normalizedQuery = string.Join(" ", queryTokens);
+            string normalizedCandidate = string.Join(" ", candidateTokens);
+
+            if (normalizedCandidate.Equals(normalizedQuery, StringComparison.OrdinalIgnoreCase)) return 1000;
+            if (normalizedCandidate.IndexOf(normalizedQuery, StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return 850 + Math.Min(100, normalizedQuery.Length * 2);
+            }
+
+            int score = 0;
+            foreach (string queryToken in queryTokens)
+            {
+                int tokenScore = candidateTokens
+                    .Select(candidateToken => ScoreTokenMatch(queryToken, candidateToken))
+                    .DefaultIfEmpty(0)
+                    .Max();
+
+                if (tokenScore <= 0) return 0;
+                score += tokenScore;
+            }
+
+            return 500 + score + Math.Min(75, queryTokens.Count * 10);
+        }
+
+        private static int ScoreTokenMatch(string queryToken, string candidateToken)
+        {
+            if (candidateToken.Equals(queryToken, StringComparison.OrdinalIgnoreCase)) return 100;
+            if (candidateToken.StartsWith(queryToken, StringComparison.OrdinalIgnoreCase)) return 85;
+            if (candidateToken.IndexOf(queryToken, StringComparison.OrdinalIgnoreCase) >= 0) return 75;
+
+            int maxDistance = queryToken.Length <= 4 ? 1 : 2;
+            int distance = LevenshteinDistance(queryToken, candidateToken, maxDistance);
+            if (distance <= maxDistance) return 65 - (distance * 10);
+
+            return 0;
+        }
+
+        private static List<string> TokenizeName(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return new List<string>();
+
+            var builder = new StringBuilder(value.Length);
+            foreach (char c in value.ToLowerInvariant())
+            {
+                builder.Append(char.IsLetterOrDigit(c) ? c : ' ');
+            }
+
+            return builder.ToString()
+                .Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
+                .Where(t => t != "blt" && t != "clan" && t != "vassal" && t != "dev")
+                .ToList();
+        }
+
+        private static int LevenshteinDistance(string left, string right, int maxDistance)
+        {
+            if (Math.Abs(left.Length - right.Length) > maxDistance) return maxDistance + 1;
+
+            int[] previous = new int[right.Length + 1];
+            int[] current = new int[right.Length + 1];
+
+            for (int j = 0; j <= right.Length; j++) previous[j] = j;
+
+            for (int i = 1; i <= left.Length; i++)
+            {
+                current[0] = i;
+                int rowBest = current[0];
+
+                for (int j = 1; j <= right.Length; j++)
+                {
+                    int cost = left[i - 1] == right[j - 1] ? 0 : 1;
+                    current[j] = Math.Min(
+                        Math.Min(current[j - 1] + 1, previous[j] + 1),
+                        previous[j - 1] + cost);
+                    rowBest = Math.Min(rowBest, current[j]);
+                }
+
+                if (rowBest > maxDistance) return maxDistance + 1;
+
+                var swap = previous;
+                previous = current;
+                current = swap;
+            }
+
+            return previous[right.Length];
+        }
+
+        private class TransferTarget
+        {
+            public Settlement Settlement { get; set; }
+            public Clan TargetClan { get; set; }
+            public Hero MatchedHero { get; set; }
+            public string SettlementInput { get; set; }
+            public string TargetInput { get; set; }
+        }
+
+        private class SettlementMatch
+        {
+            public Settlement Settlement { get; set; }
+            public int Score { get; set; }
+        }
+
+        private class TargetMatch
+        {
+            public Clan Clan { get; set; }
+            public Hero MatchedHero { get; set; }
+            public int Score { get; set; }
         }
     }
 }

@@ -68,6 +68,74 @@ namespace BLTConfigure
         public string OverlayUrl => BLTOverlay.BLTOverlay.UrlRoot;
 
         public ObservableCollection<LogMessage> LogEntries { get; } = new();
+        private string migrationArchivePath;
+        private BLTAdoptAHero.Migration.MigrationPreview migrationPreview;
+
+        private async Task RunMigration(Func<string> operation)
+        {
+            MigrationControls.IsEnabled = false;
+            string result = null;
+            Exception failure = null;
+            try
+            {
+                await MainThreadSync.RunWaitAsync(() =>
+                {
+                    // Exceptions must be caught inside the queued action so its wait handle is signalled.
+                    try { result = operation(); }
+                    catch (Exception ex) { failure = ex; }
+                });
+                MigrationReport.Text = failure == null ? result : failure.Message;
+            }
+            finally { MigrationControls.IsEnabled = true; }
+        }
+
+        private async void MigrationExport_OnClick(object sender, RoutedEventArgs e)
+        {
+            var dialog = new Microsoft.Win32.SaveFileDialog
+            {
+                Filter = "BLT migration archive (*.bltmigration.json)|*.bltmigration.json",
+                FileName = "BLT-roster-" + DateTime.Now.ToString("yyyy-MM-dd-HHmmss") + ".bltmigration.json"
+            };
+            if (dialog.ShowDialog(this) == true)
+            {
+                var viewer = MigrationExportViewer.Text;
+                await RunMigration(() => BLTAdoptAHero.Migration.CharacterMigration.Export(dialog.FileName, viewer));
+            }
+        }
+
+        private async void MigrationPreview_OnClick(object sender, RoutedEventArgs e)
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog
+            { Filter = "BLT migration archive (*.json)|*.json" };
+            if (dialog.ShowDialog(this) != true) return;
+            migrationArchivePath = dialog.FileName;
+            migrationPreview = null;
+            MigrationImportButton.IsEnabled = false;
+            await RunMigration(() =>
+            {
+                migrationPreview = BLTAdoptAHero.Migration.CharacterMigration.Preview(migrationArchivePath);
+                return migrationPreview.Report;
+            });
+            MigrationImportButton.IsEnabled = migrationPreview?.CanImport == true;
+        }
+
+        private async void MigrationImport_OnClick(object sender, RoutedEventArgs e)
+        {
+            if (migrationPreview?.CanImport != true) return;
+            var preview = migrationPreview;
+            migrationPreview = null;
+            MigrationImportButton.IsEnabled = false;
+            await RunMigration(() => BLTAdoptAHero.Migration.CharacterMigration.Import(
+                migrationArchivePath, preview.FileHash, preview.DestinationCampaignId));
+        }
+
+        private async void MigrationVerify_OnClick(object sender, RoutedEventArgs e)
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog
+            { Filter = "BLT migration archive (*.json)|*.json" };
+            if (dialog.ShowDialog(this) == true)
+                await RunMigration(() => BLTAdoptAHero.Migration.CharacterMigration.Verify(dialog.FileName));
+        }
 
         public BLTConfigureWindow()
         {
@@ -342,19 +410,27 @@ namespace BLTConfigure
             //     : Visibility.Collapsed;
         }
 
+        private int tokenValidationVersion;
+
         private void TestToken()
         {
+            int version = ++tokenValidationVersion;
+            string token = ConfigurationRoot.EditedAuthSettings.AccessToken;
             Dispatcher.BeginInvoke(new Action(async () =>
             {
+                if (version != tokenValidationVersion) return;
                 AuthTokenTestSuccess.Visibility = AuthTokenTestFailure.Visibility = Visibility.Collapsed;
                 AuthTokenTesting.Visibility = Visibility.Visible;
-                if (await TwitchAuthHelper.TestAPIToken(ConfigurationRoot.EditedAuthSettings.AccessToken))
+                var result = await TwitchAuthHelper.ValidateAPIToken(token);
+                if (version != tokenValidationVersion) return;
+                if (result.IsAuthorized)
                 {
                     AuthTokenTestSuccess.Visibility = Visibility.Visible;
                 }
                 else
                 {
                     AuthTokenTestFailure.Visibility = Visibility.Visible;
+                    AuthTokenTestFailureText.Text = result.Message;
                     TabControl.SelectedIndex = 3;
                     this.Activate();
                 }

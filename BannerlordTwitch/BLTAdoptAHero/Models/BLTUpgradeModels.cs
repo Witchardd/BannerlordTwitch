@@ -48,6 +48,11 @@ namespace BLTAdoptAHero.Models
             return _previous.CalculateBaseSpeed(party, includeDescriptions, additionalTroopOnFootCount, additionalTroopOnHorseCount);
         }
 
+        public override int GetSkeletalCrewCount(MobileParty mobileParty)
+        {
+            return _previous.GetSkeletalCrewCount(mobileParty);
+        }
+
         public override ExplainedNumber CalculateFinalSpeed(MobileParty mobileParty, ExplainedNumber finalSpeed)
         {
             var result = _previous.CalculateFinalSpeed(mobileParty, finalSpeed);
@@ -91,10 +96,11 @@ namespace BLTAdoptAHero.Models
         }
 
         public override ExplainedNumber GetPartyMemberSizeLimit(
-    PartyBase party,
-    bool includeDescriptions = true)
+            PartyBase party,
+            bool isCurrentlyAtSea,
+            bool includeDescriptions = true)
         {
-            var result = _previous.GetPartyMemberSizeLimit(party, includeDescriptions);
+            var result = _previous.GetPartyMemberSizeLimit(party, isCurrentlyAtSea, includeDescriptions);
 
             if (UpgradeBehavior.Current == null) return result;
 
@@ -235,6 +241,7 @@ namespace BLTAdoptAHero.Models
         public override int GetPartyLimitForTier(Clan clan, int clanTierToCheck)
         {
             int baseLimit = _previous.GetPartyLimitForTier(clan, clanTierToCheck);
+            baseLimit += BLTClanBehavior.Current?.GetJoinedPartySlots(clan) ?? 0;
 
             if (clan?.Leader != null && UpgradeBehavior.Current != null)
             {

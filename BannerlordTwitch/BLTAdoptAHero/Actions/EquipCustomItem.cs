@@ -126,6 +126,12 @@ namespace BLTAdoptAHero.Actions
                 return;
             }
 
+            if (!TaomCompatibility.CanUseItem(adoptedHero.CharacterObject, itemToEquip.Value.Item))
+            {
+                onFailure("That item is not suitable for your TAOM race.");
+                return;
+            }
+
             try
             {
                 // Equip the item to all matching slots (no stat comparison - user choice)

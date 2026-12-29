@@ -41,7 +41,7 @@ function Wait-ForOrigin {
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     while ((Get-Date) -lt $deadline) {
         try {
-            $response = Invoke-WebRequest -UseBasicParsing $OriginUrl -Method Head -TimeoutSec 5
+            $response = Invoke-WebRequest -UseBasicParsing $OriginUrl -TimeoutSec 5
             if ($response.StatusCode -ge 200 -and $response.StatusCode -lt 500) {
                 return
             }
@@ -124,46 +124,14 @@ function Start-CloudflaredProcess {
         return '"' + ($Value -replace '"', '\"') + '"'
     }
 
-    $startInfo = New-Object System.Diagnostics.ProcessStartInfo
-    $startInfo.FileName = $FilePath
-    $startInfo.Arguments = (($Arguments | ForEach-Object { Quote-Argument $_ }) -join ' ')
-
-    $startInfo.UseShellExecute = $false
-    $startInfo.RedirectStandardOutput = $true
-    $startInfo.RedirectStandardError = $true
-    $startInfo.CreateNoWindow = $true
-
-    $process = New-Object System.Diagnostics.Process
-    $process.StartInfo = $startInfo
-
-    $stdoutWriter = [System.IO.StreamWriter]::new($StdOutPath, $false)
-    $stderrWriter = [System.IO.StreamWriter]::new($StdErrPath, $false)
-
-    $process.add_OutputDataReceived({
-        param($sender, $args)
-        if ($null -ne $args.Data) {
-            $stdoutWriter.WriteLine($args.Data)
-            $stdoutWriter.Flush()
-        }
-    })
-
-    $process.add_ErrorDataReceived({
-        param($sender, $args)
-        if ($null -ne $args.Data) {
-            $stderrWriter.WriteLine($args.Data)
-            $stderrWriter.Flush()
-        }
-    })
-
-    if (-not $process.Start()) {
-        $stdoutWriter.Dispose()
-        $stderrWriter.Dispose()
-        throw "Failed to start cloudflared process."
-    }
-
-    $process.BeginOutputReadLine()
-    $process.BeginErrorReadLine()
-    return $process
+    $argumentLine = (($Arguments | ForEach-Object { Quote-Argument $_ }) -join ' ')
+    return Start-Process `
+        -FilePath $FilePath `
+        -ArgumentList $argumentLine `
+        -RedirectStandardOutput $StdOutPath `
+        -RedirectStandardError $StdErrPath `
+        -WindowStyle Hidden `
+        -PassThru
 }
 
 $examplePath = Join-Path $PSScriptRoot 'BLTDashboardTunnel.example.json'
@@ -181,16 +149,14 @@ Stop-ExistingCloudflared -PidFile $pidFile
 Remove-Item -LiteralPath $stdoutLog,$stderrLog,$urlFile -ErrorAction SilentlyContinue
 
 $cloudflaredPath = $config.cloudflaredPath
-if (-not (Test-Path -LiteralPath $cloudflaredPath)) {
-    throw "cloudflared.exe not found at '$cloudflaredPath'"
-}
-
-Wait-ForOrigin -OriginUrl $config.originUrl -TimeoutSeconds $WaitTimeoutSeconds
-
 $mode = [string]$config.mode
 $dashboardPath = [string]$config.dashboardPath
 if ([string]::IsNullOrWhiteSpace($dashboardPath)) {
     $dashboardPath = '/dashboard.html'
+}
+
+if (-not (Test-Path -LiteralPath $cloudflaredPath)) {
+    throw "cloudflared.exe not found at '$cloudflaredPath'"
 }
 
 if ($mode -eq 'named') {
@@ -202,10 +168,10 @@ if ($mode -eq 'named') {
     }
 
     if (-not [string]::IsNullOrWhiteSpace([string]$named.token)) {
-        $arguments = @('tunnel', 'run', '--token', [string]$named.token, '--no-autoupdate')
+        $arguments = @('tunnel', '--no-autoupdate', 'run', '--token', [string]$named.token)
     }
     elseif (-not [string]::IsNullOrWhiteSpace([string]$named.configPath) -and -not [string]::IsNullOrWhiteSpace([string]$named.tunnelName)) {
-        $arguments = @('tunnel', '--config', [string]$named.configPath, 'run', [string]$named.tunnelName, '--no-autoupdate')
+        $arguments = @('tunnel', '--config', [string]$named.configPath, '--no-autoupdate', 'run', [string]$named.tunnelName)
     }
     else {
         throw "Named mode requires either namedTunnel.token or namedTunnel.configPath + namedTunnel.tunnelName."
@@ -216,6 +182,8 @@ if ($mode -eq 'named') {
     Set-Content -LiteralPath $urlFile -Value $publicUrl
 }
 else {
+    Wait-ForOrigin -OriginUrl $config.originUrl -TimeoutSeconds $WaitTimeoutSeconds
+
     $arguments = @('tunnel', '--url', [string]$config.originUrl, '--no-autoupdate')
     $process = Start-CloudflaredProcess -FilePath $cloudflaredPath -Arguments $arguments -StdOutPath $stdoutLog -StdErrPath $stderrLog
     Set-Content -LiteralPath $pidFile -Value $process.Id

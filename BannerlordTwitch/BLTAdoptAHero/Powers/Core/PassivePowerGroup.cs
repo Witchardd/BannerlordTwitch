@@ -94,6 +94,10 @@ namespace BLTAdoptAHero.Powers
         public void OnLoaded(BannerlordTwitch.Settings settings)
         {
             PowerConfig = GlobalHeroPowerConfig.Get(settings);
+            foreach (var power in Powers)
+            {
+                power.OnLoaded(settings);
+            }
         }
         #endregion
 

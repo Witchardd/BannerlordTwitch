@@ -12,9 +12,11 @@
 		<DependedModule Id="SandBoxCore"/>
 		<DependedModule Id="Sandbox"/>
 		<DependedModule Id="StoryMode"/>
-		<DependedModule Id="NavalDLC"/>
+		<DependedModule Id="NavalDLC" Optional="true"/>
 		<DependedModule Id="CustomBattle"/>
 		<DependedModule Id="BannerlordTwitch"/>
+		<DependedModule Id="AD1401P" Optional="true"/>
+		<DependedModule Id="AD1401.WarSails" Optional="true"/>
 	</DependedModules>
 	<SubModules>
 		<SubModule>
@@ -35,11 +37,13 @@
 		<DependedModuleMetadata id="SandBoxCore" order="LoadBeforeThis" />
 		<DependedModuleMetadata id="Sandbox" order="LoadBeforeThis" />
 		<DependedModuleMetadata id="StoryMode" order="LoadBeforeThis" />
-		<DependedModuleMetadata id="NavalDLC" order="LoadBeforeThis" />
+		<DependedModuleMetadata id="NavalDLC" order="LoadBeforeThis" optional="true" />
 		<DependedModuleMetadata id="CustomBattle" order="LoadBeforeThis" />
 		<DependedModuleMetadata id="BannerlordTwitch" order="LoadBeforeThis" />
 		<DependedModuleMetadata id="BLTAdoptAHero" order="LoadBeforeThis" optional="true" />
 		<DependedModuleMetadata id="BLTBuffet" order="LoadBeforeThis" optional="true" />
+		<DependedModuleMetadata id="AD1401P" order="LoadBeforeThis" optional="true" />
+		<DependedModuleMetadata id="AD1401.WarSails" order="LoadBeforeThis" optional="true" />
 	</DependedModuleMetadatas>
 	<Xmls>
 	</Xmls>

@@ -42,6 +42,44 @@ namespace BLTAdoptAHero
 
         protected override Type ConfigType => typeof(AttributePointsSettings);
 
+        protected override void ExecuteInternal(ReplyContext context, object config,
+            Action<string> onSuccess, Action<string> onFailure)
+        {
+            var settings = (AttributePointsSettings)config;
+            var parts = (context.Args ?? string.Empty).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            if (settings.Random || parts.Length < 2 || !int.TryParse(parts.Last(), out int requested))
+            {
+                base.ExecuteInternal(context, config, onSuccess, onFailure);
+                return;
+            }
+
+            if (requested <= 0)
+            {
+                onFailure("Specify a positive number of attribute points.");
+                return;
+            }
+
+            var hero = BLTAdoptAHeroCampaignBehavior.Current.GetAdoptedHero(context.UserName);
+            if (hero == null) { onFailure(AdoptAHero.NoHeroMessage); return; }
+            var name = string.Join(" ", parts.Take(parts.Length - 1));
+            var attribute = CampaignHelpers.AllAttributes.FirstOrDefault(a =>
+                string.Equals(CampaignHelpers.GetAttributeName(a), name, StringComparison.OrdinalIgnoreCase))
+                ?? CampaignHelpers.AllAttributes.FirstOrDefault(a =>
+                    CampaignHelpers.GetAttributeName(a).IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0);
+            if (attribute == null) { onFailure($"Couldn't find attribute matching '{name}'."); return; }
+
+            int available = BLTAdoptAHeroCampaignBehavior.Current.GetHeroGold(hero);
+            int count = Math.Min(requested, 10 - hero.GetAttributeValue(attribute));
+            if (count <= 0) { onFailure($"{CampaignHelpers.GetAttributeName(attribute)} is already at 10."); return; }
+            int costPerPoint = Math.Max(0, settings.GoldCost);
+            if (costPerPoint > 0) count = Math.Min(count, available / costPerPoint);
+            if (count <= 0) { onFailure(Naming.NotEnoughGold(costPerPoint, available)); return; }
+
+            hero.HeroDeveloper.AddAttribute(attribute, count, checkUnspentPoints: false);
+            BLTAdoptAHeroCampaignBehavior.Current.ChangeHeroGold(hero, -(count * costPerPoint));
+            onSuccess($"Bought {count} {CampaignHelpers.GetAttributeName(attribute)} point(s) for {count * costPerPoint}{Naming.Gold}. You now have {hero.GetAttributeValue(attribute)}.");
+        }
+
         protected override (bool success, string description) Improve(string userName,
             Hero adoptedHero, int amount, SettingsBase baseSettings, string args)
         {

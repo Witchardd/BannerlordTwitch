@@ -18,7 +18,7 @@ namespace BannerlordTwitch
 
         public CustomTwitchHttpClient()
         {
-            this._http = new HttpClient(new TwitchHttpClientHandler(null));
+            this._http = new HttpClient(TwitchApiFactory.CreateHttpClientHandler());
         }
 
         /// <summary>PUT Request with a byte array body</summary>

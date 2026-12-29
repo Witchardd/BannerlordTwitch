@@ -81,6 +81,7 @@ namespace BLTAdoptAHero
                 mission.AddMissionBehavior(new BLTRemoveAgentsBehavior());
                 mission.AddMissionBehavior(new BLTHeroPowersMissionBehavior());
                 mission.AddMissionBehavior(new BLTHeroDetachmentBehavior());
+                mission.AddMissionBehavior(new RevivePlayerMissionBehavior());
                 //if (mission.CombatType == Mission.MissionCombatType.Combat && mission.PlayerTeam != null && mission.HasMissionBehavior<BLTAdoptAHeroCommonMissionBehavior>())
                 //{
                 //    mission.AddMissionBehavior(new HeroWidgetMissionView());
@@ -222,10 +223,10 @@ namespace BLTAdoptAHero
                     campaignStarter.AddBehavior(new BLTDiplomacyBehavior());     // 4. Cleanup
                     campaignStarter.AddBehavior(new BLTClanDiplomacyBehavior()); // Additional behavior for independent clans - disable as needed
 
-                    gameStarterObject.AddModel(new BLTAgentApplyDamageModel(gameStarterObject.Models.OfType<AgentApplyDamageModel>().FirstOrDefault()));
-                    gameStarterObject.AddModel(new BLTPartySizeLimitModel(gameStarterObject.Models.OfType<PartySizeLimitModel>().FirstOrDefault()));
-                    gameStarterObject.AddModel(new BLTPartySpeedModel(gameStarterObject.Models.OfType<PartySpeedModel>().FirstOrDefault()));
-                    gameStarterObject.AddModel(new BLTClanTierModel(gameStarterObject.Models.OfType<ClanTierModel>().FirstOrDefault()));
+                    gameStarterObject.AddModel(new BLTAgentApplyDamageModel(gameStarterObject.Models.OfType<AgentApplyDamageModel>().LastOrDefault()));
+                    gameStarterObject.AddModel(new BLTPartySizeLimitModel(gameStarterObject.Models.OfType<PartySizeLimitModel>().LastOrDefault()));
+                    gameStarterObject.AddModel(new BLTPartySpeedModel(gameStarterObject.Models.OfType<PartySpeedModel>().LastOrDefault()));
+                    gameStarterObject.AddModel(new BLTClanTierModel(gameStarterObject.Models.OfType<ClanTierModel>().LastOrDefault()));
                 }
             }
             catch (Exception e)
@@ -318,9 +319,9 @@ namespace BLTAdoptAHero
             return baseFireDamage;
         }
 
-        public override float CalculatePassiveAttackDamage(BasicCharacterObject attackerCharacter, in AttackCollisionData collisionData, float baseDamage)
+        public override float CalculatePassiveAttackDamage(in AttackInformation attackInformation, in AttackCollisionData collisionData, float baseDamage)
         {
-            return previousModel.CalculatePassiveAttackDamage(attackerCharacter, in collisionData, baseDamage);
+            return previousModel.CalculatePassiveAttackDamage(in attackInformation, in collisionData, baseDamage);
         }
 
         public override float CalculateRemainingMomentum(float originalMomentum, in Blow b, in AttackCollisionData collisionData, Agent attacker, Agent victim, in MissionWeapon attackerWeapon, bool isCrushThrough)

@@ -28,12 +28,26 @@ namespace BLTAdoptAHero.Achievements
         #region Public Interface
         public override bool IsMet(Hero hero)
         {
+            var behavior = BLTAdoptAHeroCampaignBehavior.Current;
+            var classId = CurrentClass ? (hero.GetClass()?.ID ?? Guid.Empty) : RequiredClass;
             int stat = BLTAdoptAHeroCampaignBehavior.Current.GetAchievementClassStat(hero,
-                CurrentClass ? (hero.GetClass()?.ID ?? Guid.Empty) : RequiredClass, Statistic
+                classId, Statistic
                 );
+
+            if (CurrentClass && classId != Guid.Empty && stat == 0)
+            {
+                stat = behavior.GetAchievementTotalStat(hero, Statistic);
+            }
+
             int val = OtherStatistic == AchievementStatsData.Statistic.None
                 ? Value
-                : BLTAdoptAHeroCampaignBehavior.Current.GetAchievementClassStat(hero, RequiredClass, OtherStatistic);
+                : behavior.GetAchievementClassStat(hero, classId, OtherStatistic);
+
+            if (CurrentClass && classId != Guid.Empty && OtherStatistic != AchievementStatsData.Statistic.None && val == 0)
+            {
+                val = behavior.GetAchievementTotalStat(hero, OtherStatistic);
+            }
+
             return IsMet(stat, Comparison, val);
         }
 

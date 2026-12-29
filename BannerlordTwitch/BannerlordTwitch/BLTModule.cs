@@ -31,8 +31,8 @@ namespace BannerlordTwitch
         [DllImport("user32.dll")]
         private static extern int SetWindowText(IntPtr hWnd, string text);
 
-        private const string IntendedVersion = "v1.4.7";
-        private const string SupportedVersionPrefix = "v1.4.";
+        private const string IntendedVersion = "v1.5.7";
+        private const string SupportedVersionPrefix = "v1.5.";
 
         static BLTModule()
         {
@@ -40,7 +40,7 @@ namespace BannerlordTwitch
             {
                 string warningText = GameVersion.HasVersionPrefix(SupportedVersionPrefix)
                     ? $"This version of BLT is intended to work with game version {IntendedVersion}. By continuing with version {GameVersion.ShortGameVersionString}, you may experience problems."
-                    : $"This version of BLT is intended to work with game version {IntendedVersion}. You are running game version {GameVersion.ShortGameVersionString}, which is outside the tested 1.4.x range. By continuing, you may experience serious problems.";
+                    : $"This version of BLT is intended to work with game version {IntendedVersion}. You are running game version {GameVersion.ShortGameVersionString}, which is outside the tested 1.5.x range. By continuing, you may experience serious problems.";
 
                 MessageBox.Show(warningText, "Bannerlord Twitch WARNING");
             }

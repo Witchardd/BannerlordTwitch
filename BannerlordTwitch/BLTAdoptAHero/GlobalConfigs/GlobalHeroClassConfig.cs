@@ -148,6 +148,9 @@ namespace BLTAdoptAHero
         public object Clone() =>
             new ClassLevelRequirementsDef
             {
+                ID = ID,
+                Enabled = Enabled,
+                ClassLevel = ClassLevel,
                 Requirements = new(CloneHelpers.CloneCollection(Requirements)),
             };
         #endregion

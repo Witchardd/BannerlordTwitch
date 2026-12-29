@@ -14,7 +14,7 @@ namespace BLTAdoptAHero
     {
         public static BLTCustomItemsCampaignBehavior Current => Campaign.Current?.GetCampaignBehavior<BLTCustomItemsCampaignBehavior>();
 
-        private class ItemModifierData
+        internal class ItemModifierData
         {
             [UsedImplicitly]
             public string Name { get; set; }
@@ -153,6 +153,18 @@ namespace BLTAdoptAHero
             });
 
         public bool IsRegistered(ItemModifier modifier) => modifier != null && customItemModifiers.ContainsKey(modifier);
+
+        internal ItemModifierData ExportMigrationModifier(ItemModifier modifier)
+            => modifier != null && customItemModifiers.TryGetValue(modifier, out var data)
+                ? Newtonsoft.Json.JsonConvert.DeserializeObject<ItemModifierData>(
+                    Newtonsoft.Json.JsonConvert.SerializeObject(data)) : null;
+
+        internal ItemModifier ImportMigrationModifier(ItemModifierData data)
+        {
+            var copy = Newtonsoft.Json.JsonConvert.DeserializeObject<ItemModifierData>(
+                Newtonsoft.Json.JsonConvert.SerializeObject(data));
+            return RegisterModifier(copy);
+        }
 
         public bool ItemCanBeNamed(ItemModifier itemModifier) => itemModifier != null && customItemModifiers.ContainsKey(itemModifier);
 

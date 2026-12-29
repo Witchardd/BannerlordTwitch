@@ -168,7 +168,6 @@ namespace BLTAdoptAHero.Powers
             handlers.OnDoMissileHit += OnDoMissileHit;
             handlers.OnDecideWeaponCollisionReaction += OnDecideWeaponCollisionReaction;
             handlers.OnDoDamage += OnDoDamage;
-            handlers.OnMissileCollision += OnMissileCollisionReaction;
             handlers.OnAddMissile += OnAddMissile;
             handlers.OnPostDoMeleeHit += OnPostDoMeleeHit;
         }
@@ -195,6 +194,15 @@ namespace BLTAdoptAHero.Powers
         private void OnDoMissileHit(Agent attackerAgent, Agent victimAgent,
             BLTHeroPowersMissionBehavior.MissileHitParams missileHitParams)
         {
+            // CollisionGlobalPosition is already in world space for agents, shields, and scenery.
+            // Attachment frames may instead be relative to a bone/object, and a fatal victim may
+            // already be inactive by the later collision-reaction callback.
+            if (Ranged && !AoE.OnlyOnHit)
+            {
+                DoAoE(attackerAgent, victimAgent,
+                    new MatrixFrame(Mat3.Identity, missileHitParams.collisionData.CollisionGlobalPosition));
+            }
+
             if (IgnoreDamageType(attackerAgent, victimAgent, missileHitParams.collisionData))
             {
                 return;
@@ -345,8 +353,8 @@ namespace BLTAdoptAHero.Powers
 
             ApplyDamageEffects(victimAgent, blowParams, ArmorToIgnorePercent, DamageModifierPercent, DamageToAdd, AddHitBehavior, RemoveHitBehavior);
 
-            // If attack type is a missile and AoE is not set to only on hit, then we will be applying this in the
-            // OnMissileCollisionReaction below
+            // Unrestricted missile impacts explode in OnDoMissileHit, including scenery and shields.
+            // Keep this damage callback for melee/charge and the hit-only missile setting.
             if (!blowParams.collisionData.IsMissile || AoE.OnlyOnHit)
             {
                 DoAoE(agent, victimAgent,
@@ -398,19 +406,6 @@ namespace BLTAdoptAHero.Powers
             else if (MBRandom.RandomFloat * 100f < StaggerChancePercent)
             {
                 decideWeaponCollisionReactionParams.colReaction = MeleeCollisionReaction.Staggered;
-            }
-        }
-
-        private void OnMissileCollisionReaction(Mission.MissileCollisionReaction collisionReaction,
-            Agent attackerAgent, Agent attachedAgent, sbyte attachedBoneIndex, bool attachedToShield,
-            MatrixFrame attachLocalFrame, Mission.Missile missile)
-        {
-            if (Ranged && !AoE.OnlyOnHit)
-            {
-                DoAoE(attackerAgent, attachedAgent,
-                    collisionReaction == Mission.MissileCollisionReaction.Stick && IsAgentUsable(attachedAgent)
-                        ? attachedAgent.Frame.TransformToParent(attachLocalFrame)
-                        : attachLocalFrame);
             }
         }
 

@@ -11,8 +11,6 @@ using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Map;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
-using NavalDLC.CampaignBehaviors;
-using NavalDLC.CharacterDevelopment;
 using BannerlordTwitch.Util;
 using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.CampaignSystem.Election;
@@ -113,34 +111,36 @@ namespace BLTAdoptAHero
         [HarmonyPatch("DiscontinueKingdom")]
         private static bool Prefix(Kingdom kingdom, FactionDiscontinuationCampaignBehavior __instance)
         {
+            // Let Bannerlord handle ordinary kingdom collapses. This replacement is only
+            // needed to prevent adopted clans from being discontinued afterwards.
+            if (kingdom == null || !kingdom.Clans.Any(clan => clan?.Leader?.IsAdopted() == true))
+            {
+                return true;
+            }
+
             try
             {
-                // Safety check: if reflection failed, log and let the original method run
+                // Safety check: if reflection failed, do not partially process the kingdom.
                 if (FinalizeMapEvents == null)
                 {
                     Log.Error("[BLT] FinalizeMapEvents delegate is null. Running original method.");
                     return true;
                 }
 
-                // Re-implement the original method's logic here
                 foreach (Clan clan in new List<Clan>(kingdom.Clans))
                 {
-                    FinalizeMapEvents(__instance, clan);
-                    // YOUR CUSTOM LOGIC: Check if the clan leader is adopted
-                    if (clan.Leader != null && clan.Leader.IsAdopted())
+                    if (clan == null)
                     {
-                        AdoptedHeroFlags._allowKingdomMove = true;
-                        ChangeKingdomAction.ApplyByLeaveKingdom(clan);
-                        AdoptedHeroFlags._allowKingdomMove = false;
-#if DEBUG
-                        Log.Trace("[BLT] DiscontinueKingdom success ");
-#endif
+                        continue;
                     }
-                    else
-                    {
 
-                        ChangeKingdomAction.ApplyByLeaveByKingdomDestruction(clan, true);
-                    }
+                    FinalizeMapEvents(__instance, clan);
+
+                    // ApplyByLeaveKingdom now invokes relation callbacks that assume the
+                    // kingdom is still intact. During DiscontinueKingdom that assumption
+                    // is false on Bannerlord 1.5.5, so use the destruction-safe path for
+                    // every clan. Prefix_DiscontinueClan below preserves adopted clans.
+                    ChangeKingdomAction.ApplyByLeaveByKingdomDestruction(clan, true);
                 }
 
                 // Re-implement the rest of the original method
@@ -152,11 +152,11 @@ namespace BLTAdoptAHero
             }
             catch (Exception ex)
             {
-                // If anything goes wrong, log the error and run the original method to be safe
-                Log.Error($"[BLT] DiscontinueKingdom Prefix error: {ex}");
-                return true;
+                // The kingdom may already be partially processed. Do not invoke the
+                // original method after that, or it will repeat state-changing work.
+                Log.Error($"[BLT] DiscontinueKingdom Prefix error; suppressing duplicate processing: {ex}");
+                return false;
             }
-            finally { AdoptedHeroFlags._allowKingdomMove = false; }
         }
     }
     #endregion
@@ -550,9 +550,17 @@ namespace BLTAdoptAHero
 
     #region OnShipOwnerChanged
 
-    [HarmonyPatch(typeof(ShipTradeCampaignBehavior), "OnShipOwnerChanged")]
+    [HarmonyPatch]
         static class BLT_Suppress_OnShipOwnerChanged_Exception
         {
+            private static Type ShipTradeType => AccessTools.TypeByName("NavalDLC.CampaignBehaviors.ShipTradeCampaignBehavior");
+
+            [HarmonyPrepare]
+            static bool Prepare() => ShipTradeType != null;
+
+            [HarmonyTargetMethod]
+            static System.Reflection.MethodBase TargetMethod() => AccessTools.Method(ShipTradeType, "OnShipOwnerChanged");
+
             static Exception Finalizer(Exception __exception)
             {
                 // If the method threw, swallow it completely

@@ -1,7 +1,24 @@
-# [Download](https://github.com/jazz-ttv/Bannerlord-Twitch/releases/tag/4.5.2) | [Discord](https://discord.gg/AnStVFb2jG) | [Github](https://github.com/jazz-ttv/Bannerlord-Twitch) | [Installation Guide](https://youtu.be/ATf5zilwNWk)
+# [Download](https://github.com/Witchardd/BannerlordTwitch/releases/latest) | [Discord](https://discord.gg/AnStVFb2jG) | [GitHub](https://github.com/Witchardd/BannerlordTwitch) | [Installation Guide](https://youtu.be/ATf5zilwNWk)
 
 # Bannerlord Twitch (BLT)
 This is a modification for [Mount & Blade II: Bannerlord](https://www.taleworlds.com/en/Games/Bannerlord) that adds Twitch integration to the game. This allows events in a Twitch stream to trigger actions in game, for instance redemption of Channel Point Rewards, or specific chat messages.
+
+## BLT 5.2.8 — Bannerlord 1.5.7
+
+- Expanded campaign dashboard with class powers, family, towns/castles, BLT clan/fief upgrades, and separate native construction projects. Viewer purchases require Twitch sign-in configured by the streamer.
+- Export/import individual viewer characters across campaigns, including progression, equipment, retinue, gold, statistics, and achievements. Missing modded equipment imports as empty slots; family and campaign holdings start fresh.
+- Viewer parties on clan join, bulk attribute purchases up to the attribute cap, player revival, and administrator gold/XP compensation.
+- `!formation engage` / `!form eng` for detached ranged skirmishing; `!form char` for the existing charge command. Improved RTS formation and player-control handoffs.
+- BLT Configure remembers the selected profile across restarts. An optional tool creates a grounded Profile 2 from the original BLT classes and powers while retaining Profile 1's commands/rewards.
+- Basic TAOM and Anno Domini 1401 integration, optional War Sails loading, and Twitch initialization, authorization, reconnect, and OBS overlay recovery fixes.
+
+See the [5.2.8 release notes](docs/releases/5.2.8.md), [formation commands](docs/formation-engage.md), [Anno Domini compatibility notes](docs/AD1401-compatibility.md), and [dashboard/profile tools](tools/README.md).
+
+### Updating
+
+Close Bannerlord before replacing the four BLT module folders. Back up campaign saves and your `Documents\Mount and Blade II Bannerlord\Configs\Bannerlord-Twitch-*` files first. Extract the download into the game's `Modules` folder; enable Harmony and the four BLT modules in the launcher. Keep existing profile/authentication files in Documents. Select the intended profile in Configure before loading a campaign.
+
+TAOM and Anno Domini support covers the documented integration paths; arbitrary mod combinations and cross-conversion race/culture migration are not fully certified. The new Engage behavior still needs broader live battle feedback.
 
 # Features
 - **Define Channel Point Rewards**, along with their in game effects (using the provided custom built configuration UI), they will be automatically added to your channel for you, and removed again when the game exits

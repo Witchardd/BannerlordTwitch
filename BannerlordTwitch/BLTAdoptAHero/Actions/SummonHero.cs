@@ -22,12 +22,6 @@ using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.Engine;
-using NavalDLC.CustomBattle;
-using NavalDLC.Missions.Objects;
-using NavalDLC.MissionObjects;
-using NavalDLC.Missions.MissionLogics;
-using NavalDLC.Missions.Handlers;
-using NavalDLC.Missions.Deployment;
 using Xceed.Wpf.Toolkit.PropertyGrid.Attributes;
 
 namespace BLTAdoptAHero
@@ -276,6 +270,8 @@ namespace BLTAdoptAHero
         {
             var settings = (Settings)config;
             var mission = Mission.Current;
+            string compatibilityError = TaomCompatibility.SpawnError(adoptedHero.CharacterObject);
+            if (compatibilityError != null) { onFailure(compatibilityError); return; }
             int availableGold = BLTAdoptAHeroCampaignBehavior.Current.GetHeroGold(adoptedHero);
             if (availableGold < settings.GoldCost)
             {
@@ -289,7 +285,6 @@ namespace BLTAdoptAHero
                 return;
             }
 
-            // SpawnAgent (as called by this function) crashes if called in MissionMode.Deployment (would be nice to make it work though)
             if (mission.Mode is MissionMode.Barter or MissionMode.Conversation or
                 MissionMode.Duel or MissionMode.Replay or MissionMode.CutScene or MissionMode.Stealth)
             {
@@ -411,11 +406,15 @@ namespace BLTAdoptAHero
             public void SetRouted(bool isOrderRetreat) { }
             public void SetWounded() { }
         }
-        public static void AddHeroToShip(MissionShip ship, CharacterObject adoptedHero, bool isOnPlayerSide)
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public static void AddHeroToShip(object ship, CharacterObject adoptedHero, bool isOnPlayerSide)
         {
             IAgentOriginBase heroOrigin = new SimpleAgentOrigin(adoptedHero, isOnPlayerSide);
-            Mission.Current.GetMissionBehavior<NavalAgentsLogic>().AddReservedTroopToShip(heroOrigin, ship);
+            dynamic logic = Mission.Current.MissionBehaviors.FirstOrDefault(b =>
+                b.GetType().FullName == "NavalDLC.Missions.MissionLogics.NavalAgentsLogic");
+            logic.AddReservedTroopToShip(heroOrigin, (dynamic)ship);
         }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         private static void SummonInNavalBattle(Hero adoptedHero, Settings settings, ReplyContext context,
         Action<string> onSuccess, Action<string> onFailure)
         {
@@ -459,7 +458,9 @@ namespace BLTAdoptAHero
                 return;
             }
 
-            var agentsLogic = Mission.Current.GetMissionBehavior<NavalAgentsLogic>();
+            // Keep DLC types out of BLT's load-time metadata so land-only conversions can load it.
+            dynamic agentsLogic = Mission.Current.MissionBehaviors.FirstOrDefault(b =>
+                b.GetType().FullName == "NavalDLC.Missions.MissionLogics.NavalAgentsLogic");
 
             if (agentsLogic == null)
             {
@@ -470,9 +471,10 @@ namespace BLTAdoptAHero
             //agentsLogic.SetIgnoreTroopCapacities(targetTeam.TeamSide, true);
 
             var ships = Mission.Current.MissionObjects
-                .OfType<NavalDLC.Missions.Objects.MissionShip>()
-                .Where(s => s.Team == targetTeam)
-                .OrderBy(s => s.TotalCrewCapacity)
+                .Where(s => s.GetType().FullName == "NavalDLC.Missions.Objects.MissionShip")
+                .Select(s => (dynamic)s)
+                .Where(s => (Team)s.Team == targetTeam)
+                .OrderBy(s => (int)s.TotalCrewCapacity)
                 .ToList();
 
             if (!ships.Any())
@@ -493,8 +495,8 @@ namespace BLTAdoptAHero
                     TeamSideEnum teamSide = targetTeam.TeamSide;
 
                     IAgentOriginBase heroOrigin =
-                        agentsLogic.FindTroopOrigin(teamSide, o => o.Troop != null)
-                        ?? agentsLogic.FindTroopOrigin(teamSide, o => o.Troop != null && o.Troop.IsHero);
+                        agentsLogic.FindTroopOrigin(teamSide, new Predicate<IAgentOriginBase>(o => o.Troop != null))
+                        ?? agentsLogic.FindTroopOrigin(teamSide, new Predicate<IAgentOriginBase>(o => o.Troop != null && o.Troop.IsHero));
 
                     if (heroOrigin == null)
                     {
@@ -820,9 +822,30 @@ namespace BLTAdoptAHero
         private static void SummonInBattle(Hero adoptedHero, Settings settings, ReplyContext context, Action<string> onSuccess,
             Action<string> onFailure)
         {
-            if (Mission.Current.CurrentState != Mission.State.Continuing)
+            var mission = Mission.Current;
+            if (mission == null || !mission.IsLoadingFinished || mission.CurrentState != Mission.State.Continuing)
             {
                 onFailure("{=YZ4V5e4V}You cannot be summoned now, the mission has not started yet!".Translate());
+                return;
+            }
+
+            if (mission.IsMissionEnding || mission.MissionResult?.BattleResolved == true)
+            {
+                onFailure("{=mTKKaYIf}You cannot be summoned now, the mission is ending!".Translate());
+                return;
+            }
+
+            var team = settings.OnPlayerSide ? mission.PlayerTeam : mission.PlayerEnemyTeam;
+            if (team?.IsValid != true)
+            {
+                onFailure("Your battle team is not ready. Try summoning again once the battle starts.");
+                return;
+            }
+
+            // Wait for the engine to place the initial troops before adding a deployment summon.
+            if (mission.Mode == MissionMode.Deployment && team.ActiveAgents?.Any(a => a?.IsActive() == true) != true)
+            {
+                onFailure("Your troops are still being placed. Try summoning again in a moment.");
                 return;
             }
 
@@ -854,10 +877,6 @@ namespace BLTAdoptAHero
                     .Translate(("CoolDown", heroSummonState.CooldownRemaining.ToString("0"))));
                 return;
             }
-
-            var team = settings.OnPlayerSide ? Mission.Current.PlayerTeam : Mission.Current.PlayerEnemyTeam;
-
-
 
 
             // If all agents in all ally teams are adopted heroes then the team is depleted 
@@ -1013,9 +1032,9 @@ namespace BLTAdoptAHero
                 Campaign.Current.SetPlayerFormationPreference(adoptedHero.CharacterObject, formationClass);
             }
 
-            bool DeploymentFlag = Mission.Current.Mode is MissionMode.Deployment;
             BLTSummonBehavior.SpawnAgent(settings.OnPlayerSide, adoptedHero.CharacterObject, heroSummonState.Party,
-                adoptedHero.CharacterObject.IsMounted && BLTSummonBehavior.ShouldBeMounted(formationClass), false, !DeploymentFlag);
+                adoptedHero.CharacterObject.IsMounted && BLTSummonBehavior.ShouldBeMounted(formationClass),
+                isAlarmed: mission.Mode != MissionMode.Deployment, desiredRole: formationClass);
 
             // Some random stuff that is required to ensure caches are updated
             foreach (var t in Mission.Current.Teams)

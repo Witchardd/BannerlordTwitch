@@ -544,21 +544,28 @@ namespace BLTAdoptAHero.Actions
                             .Select(int.Parse)
                             .ToHashSet();
 
-                        var validRaces = Enumerable.Range(0, 32)
-                            .Select(r => (RaceId: r, Monster: TaleWorlds.Core.FaceGen.GetBaseMonsterFromRace(r)))
-                            .Where(x => x.Monster != null && !forbiddenRaces.Contains(x.RaceId))
+                        var validRaces = TaleWorlds.Core.FaceGen.GetRaceNames()
+                            .Select(name => (RaceId: TaleWorlds.Core.FaceGen.GetRaceOrDefault(name), Name: name))
+                            .Where(x => !forbiddenRaces.Contains(x.RaceId))
                             .ToList();
 
-                        if (splitArgs.Length < 2 || !int.TryParse(splitArgs[1], out int race) || !validRaces.Any(x => x.RaceId == race))
+                        string requestedRace = string.Join(" ", splitArgs.Skip(1)).Trim().Replace(' ', '_').Replace('-', '_');
+                        int race = -1;
+                        if (!int.TryParse(requestedRace, out race))
                         {
-                            string list = string.Join(", ", validRaces.Select(x => $"{x.RaceId} ({x.Monster.StringId})"));
-                            onFailure($"Valid races: {list}");
+                            var match = validRaces.FirstOrDefault(x => string.Equals(x.Name, requestedRace, StringComparison.OrdinalIgnoreCase));
+                            race = match.Name == null ? -1 : match.RaceId;
+                        }
+                        if (!validRaces.Any(x => x.RaceId == race))
+                        {
+                            string list = string.Join(", ", validRaces.Select(x => $"{x.RaceId} ({x.Name.Replace('_', ' ')})"));
+                            onFailure($"Valid races: {list}. Use !hero race <number or name>.");
                             return;
                         }
 
                         BodyProperties newBody = adoptedHero.CharacterObject.GetBodyPropertiesMin();
                         adoptedHero.CharacterObject.UpdatePlayerCharacterBodyProperties(newBody, race, adoptedHero.IsFemale);
-                        onSuccess($"Hero race set to {race} ({TaleWorlds.Core.FaceGen.GetBaseMonsterFromRace(race)?.StringId})");
+                        onSuccess($"Hero race set to {race} ({validRaces.First(x => x.RaceId == race).Name}). Use !equip to refresh your equipment.");
                         return;
                     }
                 case "culture":

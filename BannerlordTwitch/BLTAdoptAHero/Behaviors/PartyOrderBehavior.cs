@@ -468,6 +468,15 @@ namespace BLTAdoptAHero
         /// </summary>
         public static void IssueOrder(MobileParty party, PartyOrderType type, Settlement target)
         {
+            if (party == null)
+                return;
+
+            if ((type == PartyOrderType.Patrol || type == PartyOrderType.SmartGuard) && target == null)
+            {
+                Log.Info($"[BLT] Ignored {type} order for {party.Name}: no target settlement.");
+                return;
+            }
+
             bool atSea = party.IsCurrentlyAtSea;
             bool needsWaterCrossing = !atSea && target != null && LandPartyNeedsWaterCrossing(party, target);
             bool isFromPort = atSea || needsWaterCrossing;

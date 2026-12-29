@@ -35,8 +35,20 @@ namespace BannerlordTwitch
 
         public bool DisableAutomaticFulfillment { get; set; }
 
-        public Command GetCommand(string id) => EnabledCommands.FirstOrDefault(c =>
-            string.Equals(c.Name.ToString(), id, StringComparison.CurrentCultureIgnoreCase));
+        public Command GetCommand(string id)
+        {
+            var command = EnabledCommands.FirstOrDefault(c =>
+                string.Equals(c.Name.ToString(), id, StringComparison.CurrentCultureIgnoreCase));
+            if (command != null) return command;
+
+            // Resolve the shortcut to the same command object, preserving its
+            // permissions, costs, and handler settings. Explicit aliases win.
+            if (string.Equals(id, "form", StringComparison.OrdinalIgnoreCase) &&
+                !Commands.Any(c => string.Equals(c.Name.ToString(), "form", StringComparison.OrdinalIgnoreCase)))
+                return EnabledCommands.FirstOrDefault(c => c.Handler == "FormationCommand" &&
+                    string.Equals(c.Name.ToString(), "formation", StringComparison.OrdinalIgnoreCase));
+            return null;
+        }
 
         public T GetGlobalConfig<T>(string id) => (T)GlobalConfigs.First(c => c.Id == id).Config;
 
@@ -45,8 +57,36 @@ namespace BannerlordTwitch
                 "..", "..", "Bannerlord-Twitch-v4.yaml");
 
         public static Settings DefaultSettings { get; private set; }
-        public static int ActiveProfile { get; set; } = 1;
+        private const string ActiveProfileFileName = "Bannerlord-Twitch-active-profile.txt";
+        private static int? activeProfile;
+        public static int ActiveProfile
+        {
+            get => activeProfile ??= LoadActiveProfile();
+            set => ChangeProfile(value);
+        }
         public static bool GameStarted { get; set; } = false;
+
+        private static int LoadActiveProfile()
+        {
+            var path = FileSystem.GetConfigPath(ActiveProfileFileName);
+            if (!FileSystem.FileExists(path)) return 1;
+            var saved = FileSystem.GetFileContentString(path);
+            if (int.TryParse(saved?.Trim(), out int profile) && profile >= 1 && profile <= 3)
+                return profile;
+            throw new InvalidDataException("The saved BLT profile selection is invalid. Expected 1, 2, or 3.");
+        }
+
+        public static void ChangeProfile(int profile)
+        {
+            if (profile < 1 || profile > 3) throw new ArgumentOutOfRangeException(nameof(profile));
+            if (GameStarted && profile != ActiveProfile)
+                throw new InvalidOperationException("Cannot change BLT profile while a campaign is running.");
+
+            // Commit the preference before changing the in-memory selection. If
+            // saving fails, the UI must not claim that another profile is active.
+            FileSystem.SaveFileString(FileSystem.GetConfigPath(ActiveProfileFileName), profile.ToString());
+            activeProfile = profile;
+        }
 
 #if DEBUG
         private static string ProjectRootDir([CallerFilePath]string file = "") => Path.Combine(Path.GetDirectoryName(file) ?? ".", "..");
@@ -67,10 +107,6 @@ namespace BannerlordTwitch
         {
             SettingsPreSave(settings);
             File.WriteAllText(SaveFilePath, YamlHelpers.Serialize(settings));
-        }
-        public static void ChangeProfile(int Profile)
-        {
-            ActiveProfile = Profile;
         }
 #else
 
@@ -190,10 +226,6 @@ namespace BannerlordTwitch
             SettingsPreSave(settings);
             FileSystem.SaveFileString(FileSystem.GetConfigPath($"Bannerlord-Twitch-v4-p{ActiveProfile}.yaml"), YamlHelpers.Serialize(settings));
             Log.Info($"Settings Saved to Profile {ActiveProfile} at Bannerlord-Twitch-v4-p{ActiveProfile}.yaml");
-        }
-        public static void ChangeProfile(int Profile)
-        {
-            ActiveProfile = Profile;
         }
 #endif
 

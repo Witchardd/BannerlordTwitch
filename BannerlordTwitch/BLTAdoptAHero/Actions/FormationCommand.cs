@@ -39,11 +39,20 @@ namespace BLTAdoptAHero.Actions
                 generator.Value("<strong>Usage:</strong> number");
                 generator.Value("- front/back");
                 generator.Value("- detach/attach");
+                generator.Value("- engage (automatically detaches; prefers ranged weapons and firing distance)");
                 generator.Value("- (while detached): charge/hold/follow/gate/walls");
+                generator.Value("- shortcuts: !form, char = charge, eng = engage");
             }
         }
 
         public override Type HandlerConfigType => typeof(Settings);
+
+        internal static string NormalizeOrder(string order) => order?.Trim().ToLowerInvariant() switch
+        {
+            "char" => "charge",
+            "eng" => "engage",
+            var value => value ?? string.Empty
+        };
 
         protected override void ExecuteInternal(Hero adoptedHero, ReplyContext context, object config,
             Action<string> onSuccess, Action<string> onFailure)
@@ -70,9 +79,8 @@ namespace BLTAdoptAHero.Actions
                 onFailure("Cannot change formation in tournament");
                 return;
             }
-            var splitArgs = context.Args.Split(' ');
-
-            string num = context.Args.Length > 0 ? splitArgs[0].ToString() : "";
+            var splitArgs = (context.Args ?? string.Empty).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            string num = NormalizeOrder(splitArgs.Length > 0 ? splitArgs[0] : "");
 
             var agent = adoptedHero.GetAgent();
             if (agent == null)
@@ -89,7 +97,7 @@ namespace BLTAdoptAHero.Actions
             }
            
             var behavior = BLTHeroDetachmentBehavior.Current;
-            var keywords = new[] { "detach", "attach", "charge", "hold", "follow", "gate", "walls" };
+            var keywords = new[] { "detach", "attach", "charge", "engage", "hold", "follow", "gate", "walls" };
             if (keywords.Contains(num))
             {      
                 if (!settings.Detach) { onFailure("Detach commands are off"); return; }
@@ -101,6 +109,7 @@ namespace BLTAdoptAHero.Actions
                     "detach" => behavior.Detach(agent),
                     "attach" => behavior.Attach(agent),
                     "charge" => behavior.Charge(agent),
+                    "engage" => behavior.Engage(agent),
                     "hold" => behavior.Hold(agent),
                     "follow" => behavior.Follow(agent),
                     "gate" => behavior.TargetDoor(agent),

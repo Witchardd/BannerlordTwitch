@@ -422,16 +422,15 @@ namespace BLTAdoptAHero
             //Stop filtering and select or create hero
             if (settings.CreateNew)
             {
-                var character = desiredCulture != null
-                    ? CampaignHelpers.GetWandererTemplates(desiredCulture).SelectRandom()
-                    : CampaignHelpers.AllWandererTemplates.SelectRandom();
+                var character = TaomCompatibility.AdoptionTemplates(desiredCulture).SelectRandom();
 
                 if (character != null)
                 {
                     newHero = HeroCreator.CreateSpecialHero(character);
+                    TaomCompatibility.PreserveAdoptionRace(newHero, character);
                     newHero.ChangeState(Hero.CharacterStates.Active);
                     BLTAdoptAHeroCampaignBehavior.Current.SetIsCreatedHero(newHero, true);
-                    var targetSettlement = Settlement.All.Where(s => s.IsTown).SelectRandom();
+                    var targetSettlement = AnnoDominiCompatibility.AdoptionTown(newHero.Culture);
                     EnterSettlementAction.ApplyForCharacterOnly(newHero, targetSettlement);
                     Log.Info($"Created and placed new hero {newHero.Name} at {targetSettlement.Name}");
                 }
@@ -441,6 +440,8 @@ namespace BLTAdoptAHero
             {
                 newHero = BLTAdoptAHeroCampaignBehavior.GetAvailableHeroes(h =>
                         // Filter by allowed types
+                        TaomCompatibility.SupportedTroop(h.CharacterObject)
+                        &&
                         (settings.AllowNoble || !h.IsLord)
                         && (settings.AllowWanderer || !h.IsWanderer)
                         && (settings.AllowPartyLeader || !h.IsPartyLeader)

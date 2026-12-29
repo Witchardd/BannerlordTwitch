@@ -9,6 +9,7 @@ using TaleWorlds.Core;
 using TaleWorlds.ObjectSystem;
 using BannerlordTwitch.Util;
 using BannerlordTwitch.Helpers;
+using Helpers;
 using BLTAdoptAHero;
 using BannerlordTwitch.Rewards;
 
@@ -21,6 +22,46 @@ namespace BLTAdoptAHero
         public BLTSocialSecurity SocialSecurity { get; } = new BLTSocialSecurity();
         //public BLTPartyCheck PartyCheck { get; } = new BLTPartyCheck();
         public BLTPrisoner _Prisoner { get; } = new BLTPrisoner();
+        // Hero ID to clan ID. Capture and party destruction do not consume the entitlement.
+        private Dictionary<string, string> joinedPartySlots = new();
+
+        public static BLTClanBehavior Current => Campaign.Current?.GetCampaignBehavior<BLTClanBehavior>();
+
+        public void GrantJoinedParty(Hero hero)
+        {
+            joinedPartySlots[hero.StringId] = hero.Clan.StringId;
+        }
+
+        public int GetJoinedPartySlots(Clan clan)
+        {
+            if (clan == null) return 0;
+            return clan.Heroes.Count(hero => !hero.IsDead &&
+                joinedPartySlots.TryGetValue(hero.StringId, out var clanId) && clanId == clan.StringId);
+        }
+
+        public static bool TryCreateJoinedParty(Hero hero)
+        {
+            if (hero.IsDead || hero.IsPrisoner || hero.Clan == null || !hero.IsActive ||
+                hero.PartyBelongedToAsPrisoner != null)
+                return false;
+            if (hero.PartyBelongedTo?.LeaderHero == hero)
+            {
+                hero.PartyBelongedTo.ActualClan = hero.Clan;
+                return true;
+            }
+            var settlement = SettlementHelper.GetBestSettlementToSpawnAround(hero)
+                ?? hero.CurrentSettlement ?? hero.HomeSettlement;
+            if (settlement == null) return false;
+            if (hero.GovernorOf != null) ChangeGovernorAction.RemoveGovernorOfIfExists(hero.GovernorOf);
+
+            var party = MobilePartyHelper.SpawnLordParty(hero, settlement.GatePosition,
+                Campaign.Current.GetAverageDistanceBetweenClosestTwoTownsWithNavigationType(
+                    MobileParty.NavigationType.Default) / 2f);
+            if (party == null) return false;
+            if (party.LeaderHero != hero) party.ChangePartyLeader(hero);
+            if (party.ActualClan != hero.Clan) party.ActualClan = hero.Clan;
+            return true;
+        }
 
         public override void RegisterEvents()
         {
@@ -28,6 +69,22 @@ namespace BLTAdoptAHero
             _Prisoner.RegisterEvents();
             CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, () =>
             {
+                foreach (var entry in joinedPartySlots.ToList())
+                {
+                    var hero = Hero.AllAliveHeroes.FirstOrDefault(h => h.StringId == entry.Key);
+                    if (hero?.Clan?.StringId != entry.Value)
+                    {
+                        joinedPartySlots.Remove(entry.Key);
+                        continue;
+                    }
+
+                    if (hero.PartyBelongedTo?.LeaderHero != hero && !hero.IsPrisoner)
+                    {
+                        try { TryCreateJoinedParty(hero); }
+                        catch (Exception ex) { Log.Trace($"Joined party creation deferred for {hero.Name}: {ex.Message}"); }
+                    }
+                }
+
                 if (_bltFamily == null)
                 {
                     _bltFamily = new BLTFamily();
@@ -50,7 +107,8 @@ namespace BLTAdoptAHero
         }
         public override void SyncData(IDataStore dataStore)
         {
-
+            dataStore.SyncData("BLT_JoinedPartySlots", ref joinedPartySlots);
+            joinedPartySlots ??= new Dictionary<string, string>();
         }
         
 

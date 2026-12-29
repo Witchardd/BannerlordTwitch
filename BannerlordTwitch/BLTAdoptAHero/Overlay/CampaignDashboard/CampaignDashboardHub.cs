@@ -6,8 +6,10 @@ using System.Net.Http;
 using BannerlordTwitch;
 using BannerlordTwitch.Helpers;
 using BannerlordTwitch.Util;
+using BLTAdoptAHero.Actions;
 using BLTAdoptAHero.Actions.Upgrades;
 using BLTAdoptAHero.Achievements;
+using BLTAdoptAHero.Powers;
 using Microsoft.AspNet.SignalR;
 using Microsoft.AspNet.SignalR.Hubs;
 using Newtonsoft.Json;
@@ -97,10 +99,45 @@ namespace BLTAdoptAHero.UI
                 public List<string> Tags { get; set; } = new();
             }
 
+            public class PowerData
+            {
+                public string Group { get; set; }
+                public string Name { get; set; }
+                public string Description { get; set; }
+                public bool IsUnlocked { get; set; }
+                public string Requirements { get; set; }
+            }
+
+            public class FamilyMemberData
+            {
+                public string HeroId { get; set; }
+                public string Name { get; set; }
+                public string Relationship { get; set; }
+                public string Status { get; set; }
+                public string Culture { get; set; }
+                public string Clan { get; set; }
+                public string Location { get; set; }
+                public string SpouseId { get; set; }
+                public string SpouseName { get; set; }
+                public int Age { get; set; }
+                public int Health { get; set; }
+                public int MaxHealth { get; set; }
+                public List<StatData> Skills { get; set; } = new();
+                public List<StatData> Attributes { get; set; } = new();
+                public List<string> AvailableOptions { get; set; } = new();
+            }
+
             public string HeroId { get; set; }
             public string ViewerName { get; set; }
             public string HeroName { get; set; }
             public string ClassName { get; set; }
+            public string ClassDescription { get; set; }
+            public string ClassMount { get; set; }
+            public string ActivePowerName { get; set; }
+            public string ActivePowerStatus { get; set; }
+            public int ClassLevel { get; set; }
+            public int ActivePowerDuration { get; set; }
+            public int ActivePowerRemaining { get; set; }
             public string Culture { get; set; }
             public string ClanId { get; set; }
             public string Clan { get; set; }
@@ -111,6 +148,9 @@ namespace BLTAdoptAHero.UI
             public List<StatData> Skills { get; set; } = new();
             public List<StatData> Attributes { get; set; } = new();
             public List<EquipmentItemData> EquipmentItems { get; set; } = new();
+            public List<string> ClassEquipment { get; set; } = new();
+            public List<PowerData> Powers { get; set; } = new();
+            public List<FamilyMemberData> FamilyMembers { get; set; } = new();
             public int Gold { get; set; }
             public int Level { get; set; }
             public int Age { get; set; }
@@ -144,9 +184,48 @@ namespace BLTAdoptAHero.UI
                 public string Reason { get; set; }
             }
 
+            public class FiefData
+            {
+                public class BuildingData
+                {
+                    public string Id { get; set; }
+                    public string Description { get; set; }
+                    public double ConstructionCost { get; set; }
+                    public int MaxLevel { get; set; }
+                    public bool IsDefault { get; set; }
+                    public string Name { get; set; }
+                    public int Level { get; set; }
+                    public int Progress { get; set; }
+                    public int QueuePosition { get; set; }
+                    public bool IsDaily { get; set; }
+                }
+
+                public string SettlementId { get; set; }
+                public string Name { get; set; }
+                public string Type { get; set; }
+                public string Culture { get; set; }
+                public string Governor { get; set; }
+                public int Prosperity { get; set; }
+                public int Loyalty { get; set; }
+                public int Security { get; set; }
+                public int Food { get; set; }
+                public int Militia { get; set; }
+                public int Garrison { get; set; }
+                public int WallLevel { get; set; }
+                public int ConstructionBoost { get; set; }
+                public int ConstructionGold { get; set; }
+                public double Construction { get; set; }
+                public List<BuildingData> Buildings { get; set; } = new();
+                public List<string> AvailableOptions { get; set; } = new();
+                public List<UpgradeData> OwnedUpgrades { get; set; } = new();
+                public List<UpgradeData> AvailableUpgrades { get; set; } = new();
+                public List<UpgradeData> LockedUpgrades { get; set; } = new();
+            }
+
             public string ClanId { get; set; }
             public string Name { get; set; }
             public string Leader { get; set; }
+            public string LeaderHeroId { get; set; }
             public string Culture { get; set; }
             public string Kingdom { get; set; }
             public string Status { get; set; }
@@ -161,6 +240,7 @@ namespace BLTAdoptAHero.UI
             public List<UpgradeData> OwnedUpgrades { get; set; } = new();
             public List<UpgradeData> AvailableUpgrades { get; set; } = new();
             public List<UpgradeData> LockedUpgrades { get; set; } = new();
+            public List<FiefData> Fiefs { get; set; } = new();
         }
 
         public class KingdomData
@@ -269,6 +349,98 @@ namespace BLTAdoptAHero.UI
             {
                 Ok = true,
                 Message = "Sent !" + command + " as @" + userName
+            });
+        }
+
+        public void SubmitClanUpgradePurchase(string token, string clanId, string upgradeId)
+            => QueueUpgradePurchase(token, upgradeId, clanId, null);
+
+        public void SubmitFiefUpgradePurchase(string token, string settlementId, string upgradeId)
+            => QueueUpgradePurchase(token, upgradeId, null, settlementId ?? string.Empty);
+
+        public void SubmitFiefProject(string token, string settlementId, string buildingId,
+            string action, int amount, int expectedReserve)
+        {
+            var caller = Clients.Caller;
+            void Reply(bool ok, string message)
+                => caller.dashboardPurchaseResult(new { Ok = ok, Message = message });
+            if (!TryGetToken(token, out var entry)) { Reply(false, "Sign in with Twitch to manage projects."); return; }
+            lock (entry)
+            {
+                if (DateTime.UtcNow - entry.LastCommandAt < TimeSpan.FromSeconds(1))
+                { Reply(false, "Buttons are cooling down."); return; }
+                entry.LastCommandAt = DateTime.UtcNow;
+            }
+            MainThreadSync.Run(() =>
+            {
+                try
+                {
+                    var command = OverlayCommandRouter.FindEnabledCommand("fief");
+                    if (command?.Handler != nameof(ManageFief) || command.ModeratorOnly)
+                    { Reply(false, "The fief management command is unavailable or restricted."); return; }
+                    var hero = TryGetCampaignBehavior<BLTAdoptAHeroCampaignBehavior>()?.GetAdoptedHero(entry.UserName);
+                    new ManageFief().ManageDashboardProject(hero, settlementId, buildingId, action, amount,
+                        expectedReserve, message => Reply(true, message), message => Reply(false, message));
+                }
+                catch (Exception ex)
+                {
+                    Log.Exception("Dashboard fief project", ex, noRethrow: true);
+                    Reply(false, "Could not update the project. Refresh before trying again.");
+                }
+            });
+        }
+
+        private void QueueUpgradePurchase(string token, string upgradeId, string clanId, string settlementId)
+        {
+            var caller = Clients.Caller;
+            void Reply(bool ok, string message)
+                => caller.dashboardPurchaseResult(new { Ok = ok, Message = message });
+
+            if (!TryGetToken(token, out var tokenEntry))
+            {
+                Reply(false, "Sign in with Twitch to purchase upgrades.");
+                return;
+            }
+
+            lock (tokenEntry)
+            {
+                var now = DateTime.UtcNow;
+                if (now - tokenEntry.LastCommandAt < TimeSpan.FromSeconds(1))
+                {
+                    Reply(false, "Buttons are cooling down.");
+                    return;
+                }
+
+                tokenEntry.LastCommandAt = now;
+            }
+
+            MainThreadSync.Run(() =>
+            {
+                try
+                {
+                    var command = OverlayCommandRouter.FindEnabledCommand("upgrade");
+                    if (command?.Handler != nameof(UpgradeAction) ||
+                        command.HandlerConfig is not UpgradeAction.Settings settings || !settings.Enabled)
+                    {
+                        Reply(false, "The BLT upgrade command is unavailable or disabled.");
+                        return;
+                    }
+
+                    if (command.ModeratorOnly)
+                    {
+                        Reply(false, "This upgrade command is restricted to moderators in chat.");
+                        return;
+                    }
+
+                    var hero = TryGetCampaignBehavior<BLTAdoptAHeroCampaignBehavior>()?.GetAdoptedHero(tokenEntry.UserName);
+                    new UpgradeAction().PurchaseFromDashboard(hero, settings, upgradeId, clanId, settlementId,
+                        message => Reply(true, message), message => Reply(false, message));
+                }
+                catch (Exception ex)
+                {
+                    Log.Exception("Dashboard upgrade purchase", ex, noRethrow: true);
+                    Reply(false, "BLT could not complete the upgrade purchase. Check the game log.");
+                }
             });
         }
 
@@ -395,6 +567,20 @@ namespace BLTAdoptAHero.UI
 
         private static DashboardAuthData GetDashboardAuthConfigData()
         {
+            // Direct visits to the public URL must work before anyone runs !dashboard.
+            if (OverlayCommandRouter.FindEnabledCommand("dashboard")?.HandlerConfig is DashboardCommand.Settings settings &&
+                !string.IsNullOrWhiteSpace(settings.ViewerTwitchClientId))
+            {
+                return new DashboardAuthData
+                {
+                    ClientId = settings.ViewerTwitchClientId.Trim(),
+                    RedirectUrl = string.IsNullOrWhiteSpace(settings.ViewerAuthRedirectUrl)
+                        ? NormalizeDashboardUrl(settings.PublicDashboardUrl)
+                        : settings.ViewerAuthRedirectUrl.Trim(),
+                    SessionHours = Math.Max(1, settings.TokenLifetimeHours)
+                };
+            }
+
             lock (DashboardAuthLock)
             {
                 return new DashboardAuthData
@@ -592,12 +778,26 @@ namespace BLTAdoptAHero.UI
 
         private static HeroData BuildHeroData(Hero hero, BLTAdoptAHeroCampaignBehavior behavior)
         {
+            var heroClass = behavior.GetClass(hero);
+            var classConfig = GlobalHeroClassConfig.Get();
+            var activeStatus = GetActivePowerStatus(hero, heroClass);
+
             return new HeroData
             {
                 HeroId = GetHeroId(hero),
                 ViewerName = behavior.GetHeroOwnerName(hero) ?? hero.FirstName?.ToString() ?? hero.Name?.ToString() ?? "Unknown",
                 HeroName = hero.Name?.ToString() ?? "Unknown",
-                ClassName = behavior.GetClass(hero)?.Name?.ToString() ?? "No class",
+                ClassName = heroClass?.Name?.ToString() ?? "No class",
+                ClassDescription = heroClass?.Description?.ToString() ?? "No class selected.",
+                ClassMount = heroClass?.MountDescription ?? string.Empty,
+                ClassLevel = heroClass == null ? 0 : classConfig?.GetHeroClassLevel(hero) ?? 0,
+                ClassEquipment = heroClass?.SlotItemNames?.ToList() ?? new List<string>(),
+                ActivePowerName = heroClass?.ActivePower?.Name?.ToString() ?? "No active power",
+                ActivePowerStatus = activeStatus.status,
+                ActivePowerDuration = activeStatus.duration,
+                ActivePowerRemaining = activeStatus.remaining,
+                Powers = GetPowerData(hero, heroClass),
+                FamilyMembers = GetFamilyMembers(hero),
                 Culture = hero.Culture?.Name?.ToString() ?? "Unknown",
                 ClanId = hero.Clan?.StringId ?? string.Empty,
                 Clan = hero.Clan?.Name?.ToString() ?? "No clan",
@@ -622,6 +822,165 @@ namespace BLTAdoptAHero.UI
                 FamilyCount = CountFamily(hero),
             };
         }
+
+        private static (string status, int duration, int remaining) GetActivePowerStatus(Hero hero, HeroClassDef heroClass)
+        {
+            if (heroClass?.ActivePower == null)
+            {
+                return ("No active power", 0, 0);
+            }
+
+            try
+            {
+                var duration = heroClass.ActivePower.DurationRemaining(hero);
+                if (heroClass.ActivePower.IsActive(hero))
+                {
+                    return ("Active", (int)Math.Ceiling(duration.duration), (int)Math.Ceiling(duration.remaining));
+                }
+
+                var activation = heroClass.ActivePower.CanActivate(hero);
+                return activation.canActivate
+                    ? ("Ready", (int)Math.Ceiling(duration.duration), 0)
+                    : (activation.failReason ?? "Unavailable", (int)Math.Ceiling(duration.duration), 0);
+            }
+            catch
+            {
+                return ("Unavailable", 0, 0);
+            }
+        }
+
+        private static List<HeroData.PowerData> GetPowerData(Hero hero, HeroClassDef heroClass)
+        {
+            var powers = new List<HeroData.PowerData>();
+            if (heroClass == null)
+            {
+                return powers;
+            }
+
+            foreach (var item in heroClass.PassivePower?.Powers ?? new System.Collections.ObjectModel.ObservableCollection<PassivePowerGroupItem>())
+            {
+                var power = item.Power as HeroPowerDefBase;
+                if (power != null)
+                {
+                    powers.Add(BuildPowerData("Passive", power, item.IsUnlocked(hero), item.Requirements.Select(r => r.ToString())));
+                }
+            }
+
+            foreach (var item in heroClass.ActivePower?.Powers ?? new System.Collections.ObjectModel.ObservableCollection<ActivePowerGroupItem>())
+            {
+                var power = item.Power as HeroPowerDefBase;
+                if (power != null)
+                {
+                    powers.Add(BuildPowerData("Active", power, item.IsUnlocked(hero), item.Requirements.Select(r => r.ToString())));
+                }
+            }
+
+            return powers;
+        }
+
+        private static HeroData.PowerData BuildPowerData(
+            string group,
+            HeroPowerDefBase power,
+            bool isUnlocked,
+            IEnumerable<string> requirements)
+        {
+            var requirementList = requirements.Where(r => !string.IsNullOrWhiteSpace(r)).ToList();
+            return new HeroData.PowerData
+            {
+                Group = group,
+                Name = power.Name?.ToString() ?? "Unnamed power",
+                Description = power.Description?.ToString() ?? string.Empty,
+                IsUnlocked = isUnlocked,
+                Requirements = requirementList.Count == 0 ? "None" : string.Join(" + ", requirementList),
+            };
+        }
+
+        private static List<HeroData.FamilyMemberData> GetFamilyMembers(Hero hero)
+        {
+            var family = new List<(Hero member, string relationship)>();
+            if (hero.Spouse != null)
+            {
+                family.Add((hero.Spouse, "Spouse"));
+            }
+
+            if (hero.Father != null)
+            {
+                family.Add((hero.Father, "Father"));
+            }
+
+            if (hero.Mother != null)
+            {
+                family.Add((hero.Mother, "Mother"));
+            }
+
+            foreach (var child in (IEnumerable<Hero>)hero.Children ?? Enumerable.Empty<Hero>())
+            {
+                family.Add((child, "Child"));
+                foreach (var grandchild in (IEnumerable<Hero>)child.Children ?? Enumerable.Empty<Hero>())
+                {
+                    family.Add((grandchild, "Grandchild"));
+                }
+            }
+
+            return family
+                .Where(entry => entry.member != null)
+                .GroupBy(entry => GetHeroId(entry.member))
+                .Select(group => BuildFamilyMemberData(group.First().member, group.First().relationship))
+                .OrderBy(member => GetRelationshipOrder(member.Relationship))
+                .ThenByDescending(member => member.Age)
+                .ThenBy(member => member.Name)
+                .ToList();
+        }
+
+        private static HeroData.FamilyMemberData BuildFamilyMemberData(Hero member, string relationship)
+        {
+            var options = new List<string> { "View skills" };
+            if (relationship == "Spouse")
+            {
+                options.Add("Rename");
+                options.Add("Change appearance");
+                options.Add("Have child");
+            }
+            else if (relationship == "Child")
+            {
+                options.Add("Rename");
+                options.Add("Change appearance");
+                if (member.Spouse == null && !member.IsDead)
+                {
+                    options.Add("Arrange marriage");
+                }
+            }
+
+            return new HeroData.FamilyMemberData
+            {
+                HeroId = GetHeroId(member),
+                Name = member.Name?.ToString() ?? "Unknown",
+                Relationship = relationship,
+                Status = GetHeroStatus(member),
+                Culture = member.Culture?.Name?.ToString() ?? "Unknown",
+                Clan = member.Clan?.Name?.ToString() ?? "No clan",
+                Location = GetHeroLocation(member),
+                SpouseId = GetHeroId(member.Spouse),
+                SpouseName = member.Spouse?.Name?.ToString() ?? "None",
+                Age = (int)Math.Truncate(member.Age),
+                Health = member.HitPoints,
+                MaxHealth = member.MaxHitPoints,
+                Skills = GetAllSkills(member),
+                Attributes = GetAllAttributes(member),
+                AvailableOptions = options,
+            };
+        }
+
+        private static int GetRelationshipOrder(string relationship)
+            => relationship switch
+            {
+                "Spouse" => 0,
+                "Child" => 1,
+                "Grandchild" => 2,
+                "Father" => 3,
+                "Mother" => 3,
+                _ => 4,
+            };
 
         private static ClanData BuildClanData(Clan clan, IEnumerable<Hero> adoptedHeroes)
         {
@@ -670,6 +1029,7 @@ namespace BLTAdoptAHero.UI
                 ClanId = clan.StringId,
                 Name = clan.Name?.ToString() ?? "Unknown clan",
                 Leader = clan.Leader?.Name?.ToString() ?? "Unknown",
+                LeaderHeroId = GetHeroId(clan.Leader),
                 Culture = clan.Culture?.Name?.ToString() ?? "Unknown",
                 Kingdom = clan.Kingdom?.Name?.ToString() ?? (clan.IsUnderMercenaryService ? "Mercenary service" : "Independent"),
                 Status = GetClanStatus(clan),
@@ -684,7 +1044,132 @@ namespace BLTAdoptAHero.UI
                 OwnedUpgrades = owned,
                 AvailableUpgrades = available,
                 LockedUpgrades = locked,
+                Fiefs = clan.Settlements?
+                    .Where(settlement => settlement != null && (settlement.IsTown || settlement.IsCastle))
+                    .OrderBy(settlement => settlement.Name?.ToString() ?? settlement.StringId)
+                    .Select(BuildFiefData)
+                    .ToList() ?? new List<ClanData.FiefData>(),
             };
+        }
+
+        private static ClanData.FiefData BuildFiefData(Settlement settlement)
+        {
+            var town = settlement.Town;
+            var buildings = town?.Buildings?.ToList() ?? new List<TaleWorlds.CampaignSystem.Settlements.Buildings.Building>();
+            var queue = town?.BuildingsInProgress?.ToList() ?? new List<TaleWorlds.CampaignSystem.Settlements.Buildings.Building>();
+            var config = GlobalCommonConfig.Get();
+            var upgradeBehavior = TryGetCampaignBehavior<UpgradeBehavior>();
+            var ownedIds = new HashSet<string>(upgradeBehavior?.GetFiefUpgrades(settlement) ?? new List<string>(), StringComparer.OrdinalIgnoreCase);
+            bool isCapital = CapitalBehavior.Current?.IsCapital(settlement, settlement.OwnerClan) == true;
+            if (isCapital && settlement.OwnerClan != null)
+            {
+                ownedIds.UnionWith(CapitalBehavior.Current?.GetCapitalUpgrades(settlement.OwnerClan) ?? new List<string>());
+            }
+
+            var ownedUpgrades = new List<ClanData.UpgradeData>();
+            var availableUpgrades = new List<ClanData.UpgradeData>();
+            var lockedUpgrades = new List<ClanData.UpgradeData>();
+            foreach (var upgrade in config?.FiefUpgrades?.OrderBy(item => item.Name) ?? Enumerable.Empty<FiefUpgrade>())
+            {
+                bool isOwned = ownedIds.Contains(upgrade.ID);
+                bool isEligible = (!upgrade.CoastalOnly || settlement.HasPort)
+                                  && (!upgrade.CapitalOnly || isCapital);
+                bool requirementsMet = AreUpgradeRequirementsMet(ownedIds, upgrade);
+                var entry = new ClanData.UpgradeData
+                {
+                    Id = upgrade.ID,
+                    Name = upgrade.Name,
+                    Description = upgrade.Description,
+                    Cost = upgrade.GetCostString(),
+                    TierLevel = upgrade.TierLevel,
+                    Status = isOwned ? "Owned" : requirementsMet && isEligible ? "Available" : "Locked",
+                    Reason = GetFiefUpgradeReason(upgrade, isOwned, isEligible, requirementsMet),
+                };
+
+                if (isOwned)
+                {
+                    ownedUpgrades.Add(entry);
+                }
+                else if (requirementsMet && isEligible)
+                {
+                    availableUpgrades.Add(entry);
+                }
+                else
+                {
+                    lockedUpgrades.Add(entry);
+                }
+            }
+
+            return new ClanData.FiefData
+            {
+                SettlementId = settlement.StringId,
+                Name = settlement.Name?.ToString() ?? "Unknown settlement",
+                Type = settlement.IsTown ? "Town" : settlement.IsCastle ? "Castle" : settlement.IsVillage ? "Village" : "Settlement",
+                Culture = settlement.Culture?.Name?.ToString() ?? "Unknown",
+                Governor = town?.Governor?.Name?.ToString() ?? "None",
+                Prosperity = (int)Math.Round(town?.Prosperity ?? 0),
+                Loyalty = (int)Math.Round(town?.Loyalty ?? 0),
+                Security = (int)Math.Round(town?.Security ?? 0),
+                Food = (int)Math.Round(town?.FoodStocks ?? 0),
+                Militia = (int)Math.Round(settlement.Militia),
+                Garrison = town?.GarrisonParty?.MemberRoster?.TotalHealthyCount ?? 0,
+                WallLevel = town?.GetWallLevel() ?? 0,
+                ConstructionBoost = town?.BoostBuildingProcess ?? 0,
+                ConstructionGold = settlement.OwnerClan?.Leader?.Gold ?? 0,
+                Construction = Math.Round(town?.Construction ?? 0, 2),
+                Buildings = buildings.Select(building => new ClanData.FiefData.BuildingData
+                {
+                    Id = building.BuildingType.StringId,
+                    Description = building.BuildingType.Explanation?.ToString() ?? string.Empty,
+                    ConstructionCost = building.CurrentLevel >= TaleWorlds.CampaignSystem.Settlements.Buildings.BuildingType.MaxLevel
+                        || building.BuildingType.IsDailyProject ? 0 : building.GetConstructionCost(),
+                    MaxLevel = TaleWorlds.CampaignSystem.Settlements.Buildings.BuildingType.MaxLevel,
+                    IsDefault = building.IsCurrentlyDefault,
+                    Name = building.Name?.ToString() ?? "Unknown building",
+                    Level = building.CurrentLevel,
+                    Progress = building.CurrentLevel >= TaleWorlds.CampaignSystem.Settlements.Buildings.BuildingType.MaxLevel
+                        ? 100
+                        : building.GetConstructionCost() <= 0
+                            ? 0
+                            : (int)Math.Max(0, Math.Min(100, building.BuildingProgress / building.GetConstructionCost() * 100)),
+                    QueuePosition = queue.IndexOf(building) + 1,
+                    IsDaily = building.BuildingType?.IsDailyProject == true,
+                }).ToList(),
+                AvailableOptions = town == null
+                    ? new List<string> { "View settlement" }
+                    : new List<string> { "Set construction queue", "Change construction boost" },
+                OwnedUpgrades = ownedUpgrades,
+                AvailableUpgrades = availableUpgrades,
+                LockedUpgrades = lockedUpgrades,
+            };
+        }
+
+        private static string GetFiefUpgradeReason(FiefUpgrade upgrade, bool isOwned, bool isEligible, bool requirementsMet)
+        {
+            if (isOwned)
+            {
+                return "Purchased";
+            }
+
+            if (!requirementsMet)
+            {
+                return "Requires: " + string.Join(", ", upgrade.RequiredUpgradeIDs);
+            }
+
+            if (!isEligible)
+            {
+                if (upgrade.CoastalOnly)
+                {
+                    return "Coastal settlements only";
+                }
+
+                if (upgrade.CapitalOnly)
+                {
+                    return "Active capital only";
+                }
+            }
+
+            return "Ready to buy";
         }
 
         private static KingdomData BuildKingdomData(Kingdom kingdom)

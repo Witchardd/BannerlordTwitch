@@ -254,6 +254,7 @@ namespace BLTAdoptAHero
                     // Can always use custom items
                     .Where(e => classDef?.Mounted != true || IsItemUsableMounted(adoptedHero, e.Item)))
                     .Where(customKeepFilter)
+                    .Where(e => TaomCompatibility.CanUseItem(adoptedHero.CharacterObject, e.Item))
                     // Filter out restricted items
                     .Where(e => !restrictedItemIds.Contains(e.Item?.StringId ?? ""))
                 .ToList();
@@ -473,7 +474,8 @@ namespace BLTAdoptAHero
                 Equipment equipment, Hero hero, Func<ItemObject, bool> filter = null)
             {
                 var slot = equipment[equipmentIndex];
-                if (// Never replace custom items
+                if (!TaomCompatibility.CanUseItem(hero.CharacterObject, slot.Item) || // Race-invalid custom gear must also be replaced.
+                    // Never replace custom items
                     !BLTCustomItemsCampaignBehavior.Current.IsRegistered(slot.ItemModifier)
                     && (// Always fill empty slots
                         slot.Item == null
@@ -497,6 +499,8 @@ namespace BLTAdoptAHero
                     {
                         equipment[equipmentIndex] = new(item);
                     }
+                    else if (!TaomCompatibility.CanUseItem(hero.CharacterObject, slot.Item))
+                        equipment[equipmentIndex] = EquipmentElement.Invalid;
                 }
             }
 
@@ -557,6 +561,12 @@ namespace BLTAdoptAHero
             // If culture filter is specified, find the highest tier available within that culture
             if (cultureFilterSpecified)
             {
+                // A cultural outfit in AD1401 must still honor the viewer's paid equipment
+                // tier. Its much larger catalog otherwise hands out top-tier gear at tier 1.
+                if (AnnoDominiCompatibility.Enabled)
+                    return flags.HasFlag(FindFlags.RequireExactTier)
+                        ? items.Where(i => (int)i.Tier == tier && !restrictedItemIds.Contains(i.StringId ?? "")).SelectRandom()
+                        : SelectRandomItemNearestTier(items, tier);
                 // Group by tier and get the highest tier available
                 var tieredItems = items.Where(i => !restrictedItemIds.Contains(i.StringId ?? ""))
                     .GroupBy(item => (int)item.Tier)                   
@@ -594,6 +604,7 @@ namespace BLTAdoptAHero
         {
             var relevantSkill = item.RelevantSkill;
             return (overrideAbility || relevantSkill == null || hero.GetSkillValue(relevantSkill) >= item.Difficulty)
+                   && TaomCompatibility.CanUseItem(hero.CharacterObject, item)
                    && (!mustBeUsableMounted || IsItemUsableMounted(hero, item))
                    && (!hero.CharacterObject.IsFemale || !item.ItemFlags.HasAnyFlag(ItemFlags.NotUsableByFemale))
                    && (hero.CharacterObject.IsFemale || !item.ItemFlags.HasAnyFlag(ItemFlags.NotUsableByMale));

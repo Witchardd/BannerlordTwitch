@@ -11,7 +11,8 @@ using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
-using NavalDLC.Missions.MissionLogics;
+using SandBox.Conversation.MissionLogics;
+using SandBox.Missions.MissionLogics.Hideout;
 
 namespace BLTAdoptAHero
 {
@@ -96,13 +97,23 @@ namespace BLTAdoptAHero
         {
             SafeCall(() =>
             {
-                // We only use this for heroes in battle
-                if (CampaignMission.Current.Location != null)
+                // A map/messenger conversation can have no settlement Location and still spawn BLT heroes.
+                // Formation assignment and retinue/participation setup only belong to combat missions.
+                if (!IsBattleHeroMission(Mission) || CampaignMission.Current?.Location != null ||
+                    agent?.Team?.IsValid != true)
                     return;
 
                 var adoptedHero = agent.GetAdoptedHero();
                 if (adoptedHero == null)
                     return;
+
+                if (Enum.TryParse(BLTAdoptAHeroCampaignBehavior.Current.GetClass(adoptedHero)?.Formation,
+                    out FormationClass heroRole))
+                {
+                    var target = ResolveSpawnFormation(agent.Team, heroRole);
+                    if (target != null && target != agent.Formation)
+                        agent.Formation = target;
+                }
 
                 var heroSummonState = GetHeroSummonState(adoptedHero)
                                    ?? AddHeroSummonState(adoptedHero,
@@ -117,8 +128,7 @@ namespace BLTAdoptAHero
                 // First spawn, so spawn retinue also
                 if (heroSummonState.TimesSummoned == 0 && heroSummonState.SpawnWithRetinue && RetinueAllowed())
                 {
-                    var formationClass = agent.Formation.FormationIndex;
-                    SpawnRetinue(adoptedHero, ShouldBeMounted(formationClass), formationClass,
+                    SpawnRetinue(adoptedHero, agent.MountAgent != null, agent.Formation,
                         heroSummonState, heroSummonState.WasPlayerSide);
                 }
 
@@ -131,6 +141,22 @@ namespace BLTAdoptAHero
                 HeroDeathSpecifics.Remove(adoptedHero);
 
             });
+        }
+
+        internal static bool IsBattleHeroMission(Mission mission)
+        {
+            if (mission == null || mission.Mode is MissionMode.Conversation or MissionMode.Barter or
+                MissionMode.Duel or MissionMode.Replay or MissionMode.CutScene ||
+                mission.GetMissionBehavior<ConversationMissionLogic>() != null)
+                return false;
+
+            // Keep deployment, field/siege/sally-out combat, naval combat, and hideout stealth supported.
+            // An otherwise unclassified mission must not initialize battle formations just because it
+            // has not switched from the default mission mode into conversation mode yet.
+            return mission.IsFieldBattle || mission.IsSiegeBattle || mission.IsSallyOutBattle ||
+                   mission.IsNavalBattle || mission.IsNavalRaidBattle ||
+                   HasNavalRaidBehavior(mission) ||
+                   mission.GetMissionBehavior<HideoutMissionController>() != null;
         }
 
         public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow)
@@ -312,7 +338,7 @@ namespace BLTAdoptAHero
             }
         }
 
-        private static void SpawnRetinue(Hero adoptedHero, bool ownerIsMounted, FormationClass ownerFormationClass,
+        private static void SpawnRetinue(Hero adoptedHero, bool ownerIsMounted, Formation ownerFormation,
             HeroSummonState existingHero, bool onPlayerSide)
         {
             var retinueTroops = BLTAdoptAHeroCampaignBehavior.Current.GetRetinue(adoptedHero).ToList();
@@ -324,22 +350,17 @@ namespace BLTAdoptAHero
             var agent_name = AccessTools.Field(typeof(Agent), "_name");
             foreach (var retinueTroop in retinueTroops)
             {
-                // Don't modify formation for non-player side spawn as we don't really care
-                bool hasPrevFormation = Campaign.Current.PlayerFormationPreferences
-                                            .TryGetValue(retinueTroop, out var prevFormation)
-                                        && onPlayerSide
-                                        && BLTAdoptAHeroModule.CommonConfig.RetinueUseHeroesFormation;
-
-                if (onPlayerSide && BLTAdoptAHeroModule.CommonConfig.RetinueUseHeroesFormation)
+                if (!TaomCompatibility.SupportedTroop(retinueTroop))
                 {
-                    Campaign.Current.SetPlayerFormationPreference(retinueTroop, ownerFormationClass);
+                    Log.Info($"Skipped unsupported TAOM retinue troop {retinueTroop?.StringId}; the owned retinue slot is preserved.");
+                    continue;
                 }
-
                 existingHero.Party.MemberRoster.AddToCounts(retinueTroop, 1);
 
                 bool DeploymentFlag = Mission.Current.Mode is MissionMode.Deployment;
                 var retinueAgent = SpawnAgent(onPlayerSide, retinueTroop, existingHero.Party,
-                    retinueTroop.IsMounted && retinueMounted, false, !DeploymentFlag);
+                    retinueTroop.IsMounted && retinueMounted, false, !DeploymentFlag,
+                    targetFormation: BLTAdoptAHeroModule.CommonConfig.RetinueUseHeroesFormation ? ownerFormation : null);
 
                 existingHero.Retinue.Add(new()
                 {
@@ -370,29 +391,20 @@ namespace BLTAdoptAHero
                     }
                 );
 
-                if (hasPrevFormation)
-                {
-                    Campaign.Current.SetPlayerFormationPreference(retinueTroop, prevFormation);
-                }
             }
             foreach (var retinue2Troop in retinue2Troops)
             {
-                // Don't modify formation for non-player side spawn as we don't really care
-                bool hasPrevFormation = Campaign.Current.PlayerFormationPreferences
-                                            .TryGetValue(retinue2Troop, out var prevFormation)
-                                        && onPlayerSide
-                                        && BLTAdoptAHeroModule.CommonConfig.RetinueUseHeroesFormation;
-
-                if (onPlayerSide && BLTAdoptAHeroModule.CommonConfig.RetinueUseHeroesFormation)
+                if (!TaomCompatibility.SupportedTroop(retinue2Troop))
                 {
-                    Campaign.Current.SetPlayerFormationPreference(retinue2Troop, ownerFormationClass);
+                    Log.Info($"Skipped unsupported TAOM retinue troop {retinue2Troop?.StringId}; the owned retinue slot is preserved.");
+                    continue;
                 }
-
                 existingHero.Party.MemberRoster.AddToCounts(retinue2Troop, 1);
 
                 bool DeploymentFlag = Mission.Current.Mode is MissionMode.Deployment;
                 var retinue2Agent = SpawnAgent(onPlayerSide, retinue2Troop, existingHero.Party,
-                    retinue2Troop.IsMounted && retinueMounted, false, !DeploymentFlag);
+                    retinue2Troop.IsMounted && retinueMounted, false, !DeploymentFlag,
+                    targetFormation: BLTAdoptAHeroModule.CommonConfig.RetinueUseHeroesFormation ? ownerFormation : null);
 
                 existingHero.Retinue2.Add(new()
                 {
@@ -423,15 +435,18 @@ namespace BLTAdoptAHero
                     }
                 );
 
-                if (hasPrevFormation)
-                {
-                    Campaign.Current.SetPlayerFormationPreference(retinue2Troop, prevFormation);
-                }
             }
         }
 
-        public static Agent SpawnAgent(bool onPlayerSide, CharacterObject troop, PartyBase party, bool spawnWithHorse, bool isReinforcement = false, bool isAlarmed = true)
+        public static Agent SpawnAgent(bool onPlayerSide, CharacterObject troop, PartyBase party, bool spawnWithHorse,
+            bool isReinforcement = false, bool isAlarmed = true, FormationClass? desiredRole = null,
+            Formation targetFormation = null)
         {
+            string compatibilityError = TaomCompatibility.SpawnError(troop);
+            if (compatibilityError != null) throw new InvalidOperationException(compatibilityError);
+            var team = onPlayerSide ? Mission.Current.PlayerTeam : Mission.Current.PlayerEnemyTeam;
+            var role = desiredRole ?? troop.DefaultFormationClass;
+            targetFormation ??= ResolveSpawnFormation(team, role);
             Vec3? initialPosition = null;
             Vec2? initialDirection = null;
             if (TryGetExplicitSpawnFrame(onPlayerSide, out Vec3 position, out Vec2 direction))
@@ -444,7 +459,7 @@ namespace BLTAdoptAHero
                 new PartyAgentOrigin(party, troop)
                 , isPlayerSide: onPlayerSide
                 , hasFormation: true
-                , spawnWithHorse: spawnWithHorse && !IsNavalMissionLike()
+                , spawnWithHorse: spawnWithHorse && !IsNavalMissionLike() && TaomCompatibility.CanSpawnMounted(troop)
                 , isReinforcement: isReinforcement
                 , formationTroopCount: 1
                 , formationTroopIndex: 0
@@ -452,17 +467,55 @@ namespace BLTAdoptAHero
                 , wieldInitialWeapons: true
                 , initialPosition: initialPosition
                 , initialDirection: initialDirection
+                , formationIndex: targetFormation?.FormationIndex ?? FormationClass.Unset
             );
+            if (targetFormation != null && agent.Formation != targetFormation)
+                agent.Formation = targetFormation;
             agent.MountAgent?.FadeIn();
             agent.FadeIn();
             return agent;
         }
 
+        internal static Formation ResolveSpawnFormation(Team team, FormationClass role)
+        {
+            if (team?.IsValid != true || role >= FormationClass.NumberOfRegularFormations)
+                return null;
+
+            var physicalClass = role switch
+            {
+                FormationClass.HeavyInfantry => FormationClass.Infantry,
+                FormationClass.Skirmisher => FormationClass.Infantry,
+                FormationClass.LightCavalry or FormationClass.HeavyCavalry => FormationClass.Cavalry,
+                _ => role
+            };
+            // Division indices are player-defined slots. PhysicalClass describes the troops in them.
+            var matching = team.FormationsIncludingSpecialAndEmpty
+                .Where(f => f.Index < (int)FormationClass.NumberOfRegularFormations &&
+                    f.CountOfUnits > 0 && f.PhysicalClass == physicalClass)
+                .OrderByDescending(f => f.CountOfUnits)
+                .ThenBy(f => f.Index)
+                .FirstOrDefault();
+            if (matching != null) return matching;
+
+            // Only use the conventional slot if it is empty or still contains the requested troop type.
+            var fallback = team.GetFormation(role);
+            if (fallback != null && (fallback.CountOfUnits == 0 || fallback.PhysicalClass == physicalClass))
+                return fallback;
+            return team.FormationsIncludingSpecialAndEmpty
+                .Where(f => f.Index < (int)FormationClass.NumberOfRegularFormations && f.CountOfUnits == 0)
+                .OrderBy(f => f.Index)
+                .FirstOrDefault();
+        }
+
         public static bool IsNavalRaidMission()
         {
-            return Mission.Current?.GetMissionBehavior<NavalRaidMissionAgentSpawnLogic>() != null
-                   || Mission.Current?.GetMissionBehavior<NavalRaidMissionController>() != null;
+            return HasNavalRaidBehavior(Mission.Current);
         }
+
+        private static bool HasNavalRaidBehavior(Mission mission)
+            => mission?.MissionBehaviors.Any(b => b.GetType().FullName is
+                "NavalDLC.Missions.MissionLogics.NavalRaidMissionAgentSpawnLogic" or
+                "NavalDLC.Missions.MissionLogics.NavalRaidMissionController") == true;
 
         public static bool IsNavalMissionLike()
         {
@@ -524,9 +577,17 @@ namespace BLTAdoptAHero
 
         public static bool RetinueAllowed() => MissionHelpers.InSiegeMission() || MissionHelpers.InFieldBattleMission();
 
-        [HarmonyPatch(typeof(DefaultNavalMissionAgentSpawnLogic), "IsAnyTeamsUnfilled")]
+        [HarmonyPatch]
         public static class Patch_IsAnyTeamsUnfilled
         {
+            private static Type SpawnLogicType => AccessTools.TypeByName("NavalDLC.Missions.MissionLogics.DefaultNavalMissionAgentSpawnLogic");
+
+            [HarmonyPrepare]
+            static bool Prepare() => SpawnLogicType != null;
+
+            [HarmonyTargetMethod]
+            static System.Reflection.MethodBase TargetMethod() => AccessTools.Method(SpawnLogicType, "IsAnyTeamsUnfilled");
+
             static bool Prefix(ref bool __result)
             {
                 // Always return true, ignoring original logic

@@ -36,7 +36,7 @@ namespace BLTAdoptAHero
         public void GenerateDocumentation(IDocumentationGenerator generator)
         {
             generator.Value("<strong>Modes:</strong>\n" +
-                "kingdomlist, culturelist, warlist, " +
+                "kingdomlist, culturelist, racelist, warlist, " +
                 "kingdom (kingdom), " +
                 "war (kingdom), " +
                 "fief (town/castle/village), " +
@@ -48,12 +48,12 @@ namespace BLTAdoptAHero
         {
             if (string.IsNullOrWhiteSpace(context.Args))
             {
-                ActionManager.SendReply(context, "{=tk7R3uwg}invalid mode (use kingdomlist, culturelist, warlist, kingdom (kingdom), war (kingdom), fief (town/castle/village), clan (kingdom/clan))".Translate());
+                ActionManager.SendReply(context, "{=tk7R3uwg}invalid mode (use kingdomlist, culturelist, racelist, warlist, kingdom (kingdom), war (kingdom), fief (town/castle/village), clan (kingdom/clan))".Translate());
                 return;
             }
 
             var splitArgs = context.Args.Split(' ');
-            var mode = splitArgs[0];
+            var mode = splitArgs[0].ToLowerInvariant();
             var desiredName = string.Join(" ", splitArgs.Skip(1)).Trim();
 
             switch (mode)
@@ -66,6 +66,13 @@ namespace BLTAdoptAHero
                 case "culturelist":
                     ActionManager.SendReply(context,
                         string.Join(", ", CampaignHelpers.MainCultures.Select(c => c.Name.ToString())));
+                    break;
+
+                case "racelist":
+                case "races":
+                    ActionManager.SendReply(context, "Races: " + string.Join(", ",
+                        FaceGen.GetRaceNames().Select(name => $"{FaceGen.GetRaceOrDefault(name)}: {name.Replace('_', ' ')}")) +
+                        ". Change on the campaign map with !hero race <number or name>.");
                     break;
 
                 case "kingdom":
@@ -116,7 +123,7 @@ namespace BLTAdoptAHero
 
                 default:
                     ActionManager.SendReply(context,
-                        "{=tk7R3uwg}invalid mode (use kingdomlist, culturelist, warlist, kingdom (kingdom), war/wars (kingdom), fief (town/castle/village), fiefs (kingdom), clan (clan), clans (kingdom), vassals (clan), time/date, player)".Translate());
+                        "{=tk7R3uwg}invalid mode (use kingdomlist, culturelist, racelist, warlist, kingdom (kingdom), war/wars (kingdom), fief (town/castle/village), fiefs (kingdom), clan (clan), clans (kingdom), vassals (clan), time/date, player)".Translate());
                     break;
             }
         }

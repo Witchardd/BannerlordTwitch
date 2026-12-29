@@ -19,7 +19,7 @@ namespace BLTAdoptAHero.Actions
             [LocDisplayName("{=BLTDashboardPublicUrl}Public Dashboard URL"),
              LocDescription("{=BLTDashboardPublicUrlDesc}Public dashboard base URL. Leave blank to use the automatic public tunnel when enabled."),
              PropertyOrder(1), UsedImplicitly]
-            public string PublicDashboardUrl { get; set; } = "https://blt-dashboard.com";
+            public string PublicDashboardUrl { get; set; } = string.Empty;
 
             [LocDisplayName("{=BLTDashboardAutoTunnel}Auto Start Public Tunnel"),
              LocDescription("{=BLTDashboardAutoTunnelDesc}Start a Cloudflare quick tunnel automatically when this command needs a public dashboard link."),
@@ -32,14 +32,14 @@ namespace BLTAdoptAHero.Actions
             public string TunnelExecutablePath { get; set; } = string.Empty;
 
             [LocDisplayName("{=BLTDashboardTwitchClientId}Viewer Twitch Client ID"),
-             LocDescription("{=BLTDashboardTwitchClientIdDesc}Twitch app Client ID used when viewers sign in on the dashboard. Register https://blt-dashboard.com/dashboard.html as an OAuth redirect URL for this app."),
+             LocDescription("{=BLTDashboardTwitchClientIdDesc}Twitch app Client ID used when viewers sign in on your dashboard. Register your public dashboard.html URL as an OAuth redirect URL for this app."),
              PropertyOrder(4), UsedImplicitly]
             public string ViewerTwitchClientId { get; set; } = string.Empty;
 
             [LocDisplayName("{=BLTDashboardRedirectUrl}Viewer Auth Redirect URL"),
              LocDescription("{=BLTDashboardRedirectUrlDesc}Optional exact dashboard.html redirect URL registered on your Twitch app. Leave blank to use the public dashboard link."),
              PropertyOrder(5), UsedImplicitly]
-            public string ViewerAuthRedirectUrl { get; set; } = "https://blt-dashboard.com/dashboard.html";
+            public string ViewerAuthRedirectUrl { get; set; } = string.Empty;
 
             [LocDisplayName("{=BLTDashboardSessionHours}Session Lifetime Hours"),
              LocDescription("{=BLTDashboardSessionHoursDesc}How long a Twitch-authenticated dashboard button session remains valid."),

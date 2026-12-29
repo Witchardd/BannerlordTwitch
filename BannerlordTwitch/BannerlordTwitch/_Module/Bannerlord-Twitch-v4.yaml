@@ -4,10 +4,10 @@ Commands:
   Handler: DashboardCommand
   HandlerConfig:
     AutoStartPublicTunnel: false
-    PublicDashboardUrl: 'https://blt-dashboard.com'
+    PublicDashboardUrl: ''
     TunnelExecutablePath: ''
-    ViewerAuthRedirectUrl: 'https://blt-dashboard.com/dashboard.html'
-    ViewerTwitchClientId: 'qcm78ogpb3mf11id87io09hqk94u4h'
+    ViewerAuthRedirectUrl: ''
+    ViewerTwitchClientId: ''
     TokenLifetimeHours: 12
   Help: Get the BLT dashboard link.
   HideHelp: false
@@ -2474,9 +2474,9 @@ GlobalConfigs:
       GarrisonTroopTier: 1
       GarrisonTroopTierBonus: 0
       GarrisonTroopTree: Basic
-      GoldCost: 30000
+      GoldCost: 50000
       HearthDaily: 0
-      ID: clan_renown1
+      ID: clan_renown_1
       InfluenceDaily: 0
       LordOnly: false
       LoyaltyDailyFlat: 0
@@ -2487,113 +2487,13 @@ GlobalConfigs:
       MercOnly: false
       MilitiaDailyFlat: 0
       MilitiaDailyPercent: 0
-      Name: Clan Prestige 1
+      Name: Clan Prestige I
       PartyAmountBonus: 0
       PartySizeBonus: 0
       PartySpeedBonus: 0
       ProsperityDailyFlat: 0
       ProsperityDailyPercent: 0
       RenownDaily: 1
-      RequiredUpgradeID: ''
-      RequiredUpgradeIDs: []
-      RetinueSizeBonus: 0
-      SecurityDailyFlat: 0
-      SecurityDailyPercent: 0
-      TaxIncomeFlat: 0
-      TaxIncomePercent: 0
-      TierLevel: 1
-      TroopTier: 1
-      TroopTierBonus: 0
-      TroopTree: Basic
-    - ApplyToVassals: false
-      ArmySpeedBonus: 0
-      ArmySpeedOncePerClan: false
-      BuffsTroopTierOf: ''
-      BuffsTroopTierOfIDs: []
-      CanBeRemoved: false
-      CapitalOnly: false
-      CoastalOnly: false
-      DailyTroopSpawnAmount: 0
-      Description: Allow larger party sizes for all clan members
-      FoodDailyFlat: 0
-      FoodDailyPercent: 0
-      GarrisonBuffsTroopTierOf: ''
-      GarrisonBuffsTroopTierOfIDs: []
-      GarrisonCapacityBonus: 0
-      GarrisonDailyTroopSpawnAmount: 0
-      GarrisonTroopTier: 1
-      GarrisonTroopTierBonus: 0
-      GarrisonTroopTree: Basic
-      GoldCost: 40000
-      HearthDaily: 0
-      ID: clan_party_1
-      InfluenceDaily: 0
-      LordOnly: false
-      LoyaltyDailyFlat: 0
-      LoyaltyDailyPercent: 0
-      MaxVassalsBonus: 0
-      MercIncomeFlat: 0
-      MercIncomePercent: 0
-      MercOnly: false
-      MilitiaDailyFlat: 0
-      MilitiaDailyPercent: 0
-      Name: Recruitment Drive
-      PartyAmountBonus: 0
-      PartySizeBonus: 20
-      PartySpeedBonus: 0
-      ProsperityDailyFlat: 0
-      ProsperityDailyPercent: 0
-      RenownDaily: 0
-      RequiredUpgradeID: ''
-      RequiredUpgradeIDs: []
-      RetinueSizeBonus: 0
-      SecurityDailyFlat: 0
-      SecurityDailyPercent: 0
-      TaxIncomeFlat: 0
-      TaxIncomePercent: 0
-      TierLevel: 0
-      TroopTier: 1
-      TroopTierBonus: 0
-      TroopTree: Basic
-    - ApplyToVassals: false
-      ArmySpeedBonus: 0
-      ArmySpeedOncePerClan: false
-      BuffsTroopTierOf: ''
-      BuffsTroopTierOfIDs: []
-      CanBeRemoved: false
-      CapitalOnly: false
-      CoastalOnly: false
-      DailyTroopSpawnAmount: 0
-      Description: Improve loyalty and prosperity in all clan settlements
-      FoodDailyFlat: 0
-      FoodDailyPercent: 0
-      GarrisonBuffsTroopTierOf: ''
-      GarrisonBuffsTroopTierOfIDs: []
-      GarrisonCapacityBonus: 0
-      GarrisonDailyTroopSpawnAmount: 0
-      GarrisonTroopTier: 1
-      GarrisonTroopTierBonus: 0
-      GarrisonTroopTree: Basic
-      GoldCost: 50000
-      HearthDaily: 0
-      ID: clan_settlements_1
-      InfluenceDaily: 0
-      LordOnly: false
-      LoyaltyDailyFlat: 0.3
-      LoyaltyDailyPercent: 0
-      MaxVassalsBonus: 0
-      MercIncomeFlat: 0
-      MercIncomePercent: 0
-      MercOnly: false
-      MilitiaDailyFlat: 0
-      MilitiaDailyPercent: 0
-      Name: Clan Development
-      PartyAmountBonus: 0
-      PartySizeBonus: 0
-      PartySpeedBonus: 0
-      ProsperityDailyFlat: 0.5
-      ProsperityDailyPercent: 0
-      RenownDaily: 0
       RequiredUpgradeID: ''
       RequiredUpgradeIDs: []
       RetinueSizeBonus: 0
@@ -2624,9 +2524,9 @@ GlobalConfigs:
       GarrisonTroopTier: 1
       GarrisonTroopTierBonus: 0
       GarrisonTroopTree: Basic
-      GoldCost: 30000
+      GoldCost: 100000
       HearthDaily: 0
-      ID: clan_renown2
+      ID: clan_renown_2
       InfluenceDaily: 0
       LordOnly: false
       LoyaltyDailyFlat: 0
@@ -2637,22 +2537,2149 @@ GlobalConfigs:
       MercOnly: false
       MilitiaDailyFlat: 0
       MilitiaDailyPercent: 0
-      Name: Clan Prestige 2
+      Name: Clan Prestige II
       PartyAmountBonus: 0
       PartySizeBonus: 0
       PartySpeedBonus: 0
       ProsperityDailyFlat: 0
       ProsperityDailyPercent: 0
-      RenownDaily: 1
-      RequiredUpgradeID: clan_renown1
-      RequiredUpgradeIDs:
-      - clan_renown1
+      RenownDaily: 2
+      RequiredUpgradeID: ''
+      RequiredUpgradeIDs: []
       RetinueSizeBonus: 0
       SecurityDailyFlat: 0
       SecurityDailyPercent: 0
       TaxIncomeFlat: 0
       TaxIncomePercent: 0
-      TierLevel: 2
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Increase your clan's fame across the land
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 150000
+      HearthDaily: 0
+      ID: clan_renown_3
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Clan Prestige III
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 3
+      RequiredUpgradeID: ''
+      RequiredUpgradeIDs: []
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Increase your clan's fame across the land
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 200000
+      HearthDaily: 0
+      ID: clan_renown_4
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Clan Prestige IV
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 4
+      RequiredUpgradeID: clan_renown_3
+      RequiredUpgradeIDs:
+      - clan_renown_3
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Increase your clan's fame across the land
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 200000
+      HearthDaily: 0
+      ID: clan_renown_5
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Clan Prestige V
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 5
+      RequiredUpgradeID: clan_renown_4
+      RequiredUpgradeIDs:
+      - clan_renown_4
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Allow larger party sizes for all clan members
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 50000
+      HearthDaily: 0
+      ID: clan_party_1
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Recruitment Drive I
+      PartyAmountBonus: 0
+      PartySizeBonus: 10
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: ''
+      RequiredUpgradeIDs: []
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Allow larger party sizes for all clan members
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 100000
+      HearthDaily: 0
+      ID: clan_party_2
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Recruitment Drive II
+      PartyAmountBonus: 0
+      PartySizeBonus: 20
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: ''
+      RequiredUpgradeIDs: []
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Allow larger party sizes for all clan members
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 250000
+      HearthDaily: 0
+      ID: clan_party_3
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Recruitment Drive III
+      PartyAmountBonus: 0
+      PartySizeBonus: 40
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: ''
+      RequiredUpgradeIDs: []
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Allow larger party sizes for all clan members
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 500000
+      HearthDaily: 0
+      ID: clan_party_4
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Recruitment Drive IV
+      PartyAmountBonus: 0
+      PartySizeBonus: 50
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_party_3
+      RequiredUpgradeIDs:
+      - clan_party_3
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Allow larger party sizes for all clan members
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 500000
+      HearthDaily: 0
+      ID: clan_party_5
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Recruitment Drive V
+      PartyAmountBonus: 0
+      PartySizeBonus: 50
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_party_4
+      RequiredUpgradeIDs:
+      - clan_party_4
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Allow larger party sizes for all clan members
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 500000
+      HearthDaily: 0
+      ID: clan_party_6
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Recruitment Drive VI
+      PartyAmountBonus: 0
+      PartySizeBonus: 50
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_party_5
+      RequiredUpgradeIDs:
+      - clan_party_5
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Allow larger party sizes for all clan members
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 500000
+      HearthDaily: 0
+      ID: clan_party_7
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Recruitment Drive VII
+      PartyAmountBonus: 0
+      PartySizeBonus: 50
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_party_6
+      RequiredUpgradeIDs:
+      - clan_party_6
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Allow larger party sizes for all clan members
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 500000
+      HearthDaily: 0
+      ID: clan_party_8
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Recruitment Drive VIII
+      PartyAmountBonus: 0
+      PartySizeBonus: 50
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_party_7
+      RequiredUpgradeIDs:
+      - clan_party_7
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Allow larger party sizes for all clan members
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 500000
+      HearthDaily: 0
+      ID: clan_party_9
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Recruitment Drive IX
+      PartyAmountBonus: 0
+      PartySizeBonus: 50
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_party_8
+      RequiredUpgradeIDs:
+      - clan_party_8
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Allow larger party sizes for all clan members
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 500000
+      HearthDaily: 0
+      ID: clan_party_10
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Recruitment Drive X
+      PartyAmountBonus: 0
+      PartySizeBonus: 50
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_party_9
+      RequiredUpgradeIDs:
+      - clan_party_9
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 2
+      Description: Improve loyalty and prosperity in all clan settlements
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 1000000
+      HearthDaily: 1
+      ID: clan_Fame_and_fortune_1
+      InfluenceDaily: 0
+      LordOnly: true
+      LoyaltyDailyFlat: 1
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Clan Development
+      PartyAmountBonus: 0
+      PartySizeBonus: 10
+      PartySpeedBonus: 0.2
+      ProsperityDailyFlat: 1
+      ProsperityDailyPercent: 0
+      RenownDaily: 1
+      RequiredUpgradeID: ''
+      RequiredUpgradeIDs: []
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 2500
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Gold buys loyalty
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 100000
+      HearthDaily: 0
+      ID: clan_merc_contract_1
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 1000
+      MercIncomePercent: 0
+      MercOnly: true
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Hardened Sellswords I
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: ''
+      RequiredUpgradeIDs: []
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Gold buys loyalty
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 150000
+      HearthDaily: 0
+      ID: clan_merc_contract_2
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 2000
+      MercIncomePercent: 0
+      MercOnly: true
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Hardened Sellswords II
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: ''
+      RequiredUpgradeIDs: []
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Gold buys loyalty
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 200000
+      HearthDaily: 0
+      ID: clan_merc_contract_3
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 3500
+      MercIncomePercent: 0
+      MercOnly: true
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Hardened Sellswords III
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: ''
+      RequiredUpgradeIDs: []
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Gold buys loyalty
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 250000
+      HearthDaily: 0
+      ID: clan_merc_contract_4
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 5000
+      MercIncomePercent: 0
+      MercOnly: true
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Hardened Sellswords IV
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: ''
+      RequiredUpgradeIDs: []
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Gold buys loyalty
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 500000
+      HearthDaily: 0
+      ID: clan_merc_contract_5
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 7500
+      MercIncomePercent: 0
+      MercOnly: true
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Hardened Sellswords V
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: ''
+      RequiredUpgradeIDs: []
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 2
+      Description: The offer of coin brings desperate folk looking to make a name for themselves.
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 35000
+      HearthDaily: 0
+      ID: clan_merc_reinforce_1
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: true
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Paid Reinforcements I
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: ''
+      RequiredUpgradeIDs: []
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 4
+      Description: The offer of coin brings desperate folk looking to make a name for themselves.
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 70000
+      HearthDaily: 0
+      ID: clan_merc_reinforce_2
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: true
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Paid Reinforcements II
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_merc_reinforce_1
+      RequiredUpgradeIDs:
+      - clan_merc_reinforce_1
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 6
+      Description: The offer of coin brings desperate folk looking to make a name for themselves.
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 140000
+      HearthDaily: 0
+      ID: clan_merc_reinforce_3
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: true
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Paid Reinforcements III
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_merc_reinforce_2
+      RequiredUpgradeIDs:
+      - clan_merc_reinforce_2
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 2
+      Description: The offer of coin brings desperate folk looking to make a name for themselves.
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 100000
+      HearthDaily: 0
+      ID: clan_merc_reinforce_upgrade_1
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: true
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Dishonorable Deliquents I
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_merc_reinforce_3
+      RequiredUpgradeIDs:
+      - clan_merc_reinforce_3
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 3
+      TroopTierBonus: 0
+      TroopTree: Noble
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 4
+      Description: The offer of coin brings desperate folk looking to make a name for themselves.
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 200000
+      HearthDaily: 0
+      ID: clan_merc_reinforce_upgrade_2
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: true
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Dishonorable Deliquents II
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_merc_reinforce_upgrade_1
+      RequiredUpgradeIDs:
+      - clan_merc_reinforce_upgrade_1
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 3
+      TroopTierBonus: 0
+      TroopTree: Noble
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 1
+      Description: Good, fighting men from the country side gather behind your banner
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 50000
+      HearthDaily: 0
+      ID: clan_reserves_1
+      InfluenceDaily: 0
+      LordOnly: true
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Standing Reserves I
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: ''
+      RequiredUpgradeIDs: []
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 2
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 2
+      Description: Good, fighting men from the country side gather behind your banner
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 100000
+      HearthDaily: 0
+      ID: clan_reserves_2
+      InfluenceDaily: 0
+      LordOnly: true
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Standing Reserves II
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_reserves_1
+      RequiredUpgradeIDs:
+      - clan_reserves_1
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 2
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 3
+      Description: Good, fighting men from the country side gather behind your banner
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 150000
+      HearthDaily: 0
+      ID: clan_reserves_3
+      InfluenceDaily: 0
+      LordOnly: true
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Standing Reserves III
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_reserves_2
+      RequiredUpgradeIDs:
+      - clan_reserves_2
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 2
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 4
+      Description: Good, fighting men from the country side gather behind your banner
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 200000
+      HearthDaily: 0
+      ID: clan_reserves_4
+      InfluenceDaily: 0
+      LordOnly: true
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Standing Reserves IV
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_reserves_3
+      RequiredUpgradeIDs:
+      - clan_reserves_3
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 2
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 5
+      Description: Good, fighting men from the country side gather behind your banner
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 250000
+      HearthDaily: 0
+      ID: clan_reserves_5
+      InfluenceDaily: 0
+      LordOnly: true
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Standing Reserves V
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_reserves_4
+      RequiredUpgradeIDs:
+      - clan_reserves_4
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 2
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 1
+      Description: Battle hardened folk gather behind your banner
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 350000
+      HearthDaily: 0
+      ID: clan_veteran_reserves_1
+      InfluenceDaily: 0
+      LordOnly: true
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Veteran Reserves I
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_reserves_5
+      RequiredUpgradeIDs:
+      - clan_reserves_5
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 4
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 3
+      Description: Battle hardened folk gather behind your banner
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 500000
+      HearthDaily: 0
+      ID: clan_veteran_reserves_2
+      InfluenceDaily: 0
+      LordOnly: true
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Veteran Reserves II
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_veteran_reserves_1
+      RequiredUpgradeIDs:
+      - clan_veteran_reserves_1
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 4
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 5
+      Description: Battle hardened folk gather behind your banner
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 650000
+      HearthDaily: 0
+      ID: clan_veteran_reserves_3
+      InfluenceDaily: 0
+      LordOnly: true
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Veteran Reserves III
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_veteran_reserves_2
+      RequiredUpgradeIDs:
+      - clan_veteran_reserves_2
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 4
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 1
+      Description: Nobles from around the region rally behind you
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 500000
+      HearthDaily: 0
+      ID: clan_royal_reserves_1
+      InfluenceDaily: 0
+      LordOnly: true
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Royal Reserves I
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_veteran_reserves_3
+      RequiredUpgradeIDs:
+      - clan_veteran_reserves_3
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 4
+      TroopTierBonus: 0
+      TroopTree: Noble
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 3
+      Description: Nobles from around the region rally behind you
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 650000
+      HearthDaily: 0
+      ID: clan_royal_reserves_2
+      InfluenceDaily: 0
+      LordOnly: true
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Royal Reserves II
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_royal_reserves_1
+      RequiredUpgradeIDs:
+      - clan_royal_reserves_1
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 4
+      TroopTierBonus: 0
+      TroopTree: Noble
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 5
+      Description: Nobles from around the region rally behind you
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 800000
+      HearthDaily: 0
+      ID: clan_royal_reserves_3
+      InfluenceDaily: 0
+      LordOnly: true
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Royal Reserves III
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_royal_reserves_2
+      RequiredUpgradeIDs:
+      - clan_royal_reserves_2
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 4
+      TroopTierBonus: 0
+      TroopTree: Noble
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Improves your clans supply and cavalry infrastructure, increasing overall campaign movement speed.
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 50000
+      HearthDaily: 0
+      ID: clan_mounted_logistics_1
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Mounted Logistics I
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0.1
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: ''
+      RequiredUpgradeIDs: []
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Improves your clans supply and cavalry infrastructure, increasing overall campaign movement speed.
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 60000
+      HearthDaily: 0
+      ID: clan_mounted_logistics_2
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Mounted Logistics II
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0.1
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_mounted_logistics_1
+      RequiredUpgradeIDs:
+      - clan_mounted_logistics_1
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Improves your clans supply and cavalry infrastructure, increasing overall campaign movement speed.
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 70000
+      HearthDaily: 0
+      ID: clan_mounted_logistics_3
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Mounted Logistics III
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0.1
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_mounted_logistics_2
+      RequiredUpgradeIDs:
+      - clan_mounted_logistics_2
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Improves your clans supply and cavalry infrastructure, increasing overall campaign movement speed.
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 80000
+      HearthDaily: 0
+      ID: clan_mounted_logistics_4
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Mounted Logistics IV
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0.1
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_mounted_logistics_3
+      RequiredUpgradeIDs:
+      - clan_mounted_logistics_3
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Improves your clans supply and cavalry infrastructure, increasing overall campaign movement speed.
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 100000
+      HearthDaily: 0
+      ID: clan_mounted_logistics_5
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Mounted Logistics V
+      PartyAmountBonus: 0
+      PartySizeBonus: 0
+      PartySpeedBonus: 0.2
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_mounted_logistics_4
+      RequiredUpgradeIDs:
+      - clan_mounted_logistics_4
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Establishes an additional noble house under your banner, increasing your clans party limit.
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 500000
+      HearthDaily: 0
+      ID: clan_noble_houses_1
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Noble Houses I
+      PartyAmountBonus: 1
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: ''
+      RequiredUpgradeIDs: []
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
+      TroopTier: 1
+      TroopTierBonus: 0
+      TroopTree: Basic
+    - ApplyToVassals: false
+      ArmySpeedBonus: 0
+      ArmySpeedOncePerClan: false
+      BuffsTroopTierOf: ''
+      BuffsTroopTierOfIDs: []
+      CanBeRemoved: false
+      CapitalOnly: false
+      CoastalOnly: false
+      DailyTroopSpawnAmount: 0
+      Description: Establishes an additional noble house under your banner, increasing your clans party limit.
+      FoodDailyFlat: 0
+      FoodDailyPercent: 0
+      GarrisonBuffsTroopTierOf: ''
+      GarrisonBuffsTroopTierOfIDs: []
+      GarrisonCapacityBonus: 0
+      GarrisonDailyTroopSpawnAmount: 0
+      GarrisonTroopTier: 1
+      GarrisonTroopTierBonus: 0
+      GarrisonTroopTree: Basic
+      GoldCost: 500000
+      HearthDaily: 0
+      ID: clan_noble_houses_2
+      InfluenceDaily: 0
+      LordOnly: false
+      LoyaltyDailyFlat: 0
+      LoyaltyDailyPercent: 0
+      MaxVassalsBonus: 0
+      MercIncomeFlat: 0
+      MercIncomePercent: 0
+      MercOnly: false
+      MilitiaDailyFlat: 0
+      MilitiaDailyPercent: 0
+      Name: Noble Houses II
+      PartyAmountBonus: 1
+      PartySizeBonus: 0
+      PartySpeedBonus: 0
+      ProsperityDailyFlat: 0
+      ProsperityDailyPercent: 0
+      RenownDaily: 0
+      RequiredUpgradeID: clan_noble_houses_1
+      RequiredUpgradeIDs:
+      - clan_noble_houses_1
+      RetinueSizeBonus: 0
+      SecurityDailyFlat: 0
+      SecurityDailyPercent: 0
+      TaxIncomeFlat: 0
+      TaxIncomePercent: 0
+      TierLevel: 0
       TroopTier: 1
       TroopTierBonus: 0
       TroopTree: Basic
@@ -5023,6 +7050,27 @@ GlobalConfigs:
     WinXP: 50000
   Id: Adopt A Hero - Tournament Config
 Rewards:
+- Documentation: Revive the main player on foot with 50% health, once per ongoing land battle. Costs the redeeming viewer 50000 BLT gold on success. Invalid redemptions are refunded.
+  Enabled: true
+  Handler: RevivePlayer
+  HandlerConfig:
+    HealthPercent: 50
+    GoldCost: 50000
+  ID: 1a7010a7-7c35-4a66-8e5b-064b0f8f2068
+  RespondInExtension: false
+  RespondInOverlay: true
+  RespondInTwitch: true
+  RewardSpec:
+    BackgroundColorText: '#FF7D3C98'
+    Cost: 100
+    DisableAutomaticFulfillment: false
+    GlobalCooldownSeconds: 60
+    IsEnabled: true
+    IsUserInputRequired: false
+    MaxPerStream:
+    MaxPerUserPerStream:
+    Prompt: Revive the player on foot with 50% health, once per ongoing land battle. Costs 50,000 BLT gold from your adopted hero on success. Failed revives cost no gold and refund channel points.
+    Title: Revive Player
 - Documentation: Adopt a randomly selected Hero, filtered by Culture.  Enter "list" to get a list of cultures
   Enabled: true
   Handler: AdoptAHero

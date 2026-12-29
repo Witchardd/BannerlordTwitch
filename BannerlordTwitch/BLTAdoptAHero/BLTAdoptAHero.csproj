@@ -336,6 +336,9 @@
     <Compile Include="Actions\DashboardCommand.cs" />
     <Compile Include="Actions\VassalCommand.cs" />
     <Compile Include="Actions\FormationCommand.cs" />
+    <Compile Include="Actions\RevivePlayer.cs" />
+    <Compile Include="Compatibility\TaomCompatibility.cs" />
+    <Compile Include="Compatibility\AnnoDominiCompatibility.cs" />
     <Compile Include="Actions\EquipCustomItem.cs" />
     <Compile Include="Actions\ManageFief.cs" />
     <Compile Include="Actions\FamilyManagement.cs" />
@@ -382,6 +385,10 @@
     <Compile Include="Actions\Util\KillStreakDef.cs" />
     <Compile Include="Actions\Util\SkillRangeDef.cs" />
     <Compile Include="Behaviors\BLTAdoptAHeroCampaignBehavior.cs" />
+    <Compile Include="Behaviors\BLTAdoptAHeroCampaignBehavior.Migration.cs" />
+    <Compile Include="Behaviors\BLTAdoptAHeroCampaignBehavior.Compensation.cs" />
+    <Compile Include="Migration\MigrationArchive.cs" />
+    <Compile Include="Migration\CharacterMigration.cs" />
     <Compile Include="Behaviors\BLTAdoptAHeroCommonMissionBehavior.cs" />
     <Compile Include="Behaviors\BLTAdoptAHeroCustomMissionBehavior.cs" />
     <Compile Include="Behaviors\BLTHeroWidgetBehavior.cs" />

@@ -456,7 +456,9 @@ namespace BLTAdoptAHero
                         .GetAchievements(adoptedHero).Where(a => a.IsAchieved(adoptedHero))
                         .ToList();
                         var achPowers = achievements
+                            .Where(id => id.GivePassivePower)
                             .Select(id => id.PassivePowerReward)
+                            .Where(p => p != null && p.GetUnlockedPowers(adoptedHero).Any())
                             .ToList();
                         infoStrings.Add(
                             "{=z82jxnmF}[ACH]".Translate() + " " +

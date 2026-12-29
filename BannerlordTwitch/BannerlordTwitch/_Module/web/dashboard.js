@@ -5,6 +5,9 @@
     var latestSnapshot = null;
     var selectedHeroId = "";
     var selectedClanId = "";
+    var selectedFamilyId = "";
+    var selectedFiefId = "";
+    var expandedFiefBuildings = {};
     var dashboardToken = "";
     var dashboardViewer = "";
     var dashboardViewerDisplay = "";
@@ -26,6 +29,8 @@
         var params = new URLSearchParams(window.location.search);
         selectedHeroId = params.get("hero") || "";
         selectedClanId = params.get("clan") || "";
+        selectedFamilyId = params.get("family") || "";
+        selectedFiefId = params.get("fief") || "";
         dashboardToken = window.sessionStorage ? (sessionStorage.getItem("bltDashboardToken") || "") : "";
         dashboardViewerDisplay = window.sessionStorage ? (sessionStorage.getItem("bltDashboardViewer") || "") : "";
         dashboardViewer = normalizeViewerName(dashboardViewerDisplay);
@@ -66,6 +71,18 @@
             params.set("clan", selectedClanId);
         } else {
             params.delete("clan");
+        }
+
+        if (selectedFamilyId) {
+            params.set("family", selectedFamilyId);
+        } else {
+            params.delete("family");
+        }
+
+        if (selectedFiefId) {
+            params.set("fief", selectedFiefId);
+        } else {
+            params.delete("fief");
         }
 
         var filter = (searchFilter.value || "").trim();
@@ -192,12 +209,17 @@
 
     function updateBattleBoardState() {
         var status = document.getElementById("battle-board-status");
-        var buttons = Array.prototype.slice.call(document.querySelectorAll("[data-dashboard-command]"));
+        var commandButtons = Array.prototype.slice.call(document.querySelectorAll("[data-dashboard-command]"));
+        var purchaseButtons = Array.prototype.slice.call(document.querySelectorAll("[data-purchase-upgrade], [data-purchase-fief-upgrade], [data-project-action]"));
         var enabled = !!dashboardToken;
         var isCoolingDown = Date.now() < dashboardCommandCooldownUntil;
 
-        buttons.forEach(function (button) {
+        commandButtons.forEach(function (button) {
             button.disabled = !enabled || isCoolingDown;
+        });
+        purchaseButtons.forEach(function (button) {
+            var allowed = button.getAttribute("data-purchase-allowed") === "true";
+            button.disabled = !enabled || isCoolingDown || !allowed;
         });
 
         if (status) {
@@ -239,6 +261,72 @@
         dashboardHub.server.executeCommand(dashboardToken, command).fail(function () {
             setBattleBoardMessage("Could not send command to BLT.", true);
         });
+    }
+
+    function showPurchaseResult(message, isError) {
+        var result = document.getElementById("upgrade-purchase-result");
+        result.hidden = false;
+        result.textContent = message;
+        result.classList.toggle("error", !!isError);
+    }
+
+    function purchaseUpgrade(method, targetId, upgradeId) {
+        if (!dashboardToken) {
+            showPurchaseResult("Sign in with Twitch to purchase upgrades.", true);
+            return;
+        }
+
+        if (!dashboardHub || !dashboardHub.server || typeof dashboardHub.server[method] !== "function") {
+            showPurchaseResult("Dashboard purchasing is unavailable. Use Copy command or reload after updating BLT.", true);
+            return;
+        }
+
+        if (Date.now() < dashboardCommandCooldownUntil) {
+            return;
+        }
+
+        dashboardCommandCooldownUntil = Date.now() + 1000;
+        updateBattleBoardState();
+        window.clearTimeout(dashboardCommandCooldownTimer);
+        dashboardCommandCooldownTimer = window.setTimeout(updateBattleBoardState, 1000);
+        showPurchaseResult("Purchasing upgrade…", false);
+        dashboardHub.server[method](dashboardToken, targetId, upgradeId).fail(function () {
+            showPurchaseResult("The dashboard lost contact with BLT. Check Purchased before trying again.", true);
+        });
+    }
+
+    function copyText(value) {
+        var text = String(value || "");
+        if (!text) {
+            return;
+        }
+
+        function copied() {
+            setBattleBoardMessage("Copied " + text, false);
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(copied).catch(function () {
+                copyTextFallback(text, copied);
+            });
+            return;
+        }
+
+        copyTextFallback(text, copied);
+    }
+
+    function copyTextFallback(text, onCopied) {
+        var input = document.createElement("textarea");
+        input.value = text;
+        input.setAttribute("readonly", "readonly");
+        input.style.position = "fixed";
+        input.style.opacity = "0";
+        document.body.appendChild(input);
+        input.select();
+        if (document.execCommand("copy")) {
+            onCopied();
+        }
+        document.body.removeChild(input);
     }
 
     function formatNumber(value) {
@@ -482,9 +570,167 @@
                 detail("Family", formatNumber(pick(hero, "FamilyCount", "familyCount"))) +
             "</div>" +
             renderStatSection("Attributes", toArray(pick(hero, "Attributes", "attributes")), "attribute-grid") +
-            renderStatSection("Skills", toArray(pick(hero, "Skills", "skills")), "skill-grid");
+            renderStatSection("Skills", toArray(pick(hero, "Skills", "skills")), "skill-grid") +
+            renderClassAndPowerSection(hero) +
+            renderFamilySection(hero);
 
         return hero;
+    }
+
+    function renderClassAndPowerSection(hero) {
+        var hasClassDetails = Object.prototype.hasOwnProperty.call(hero, "ClassLevel") ||
+            Object.prototype.hasOwnProperty.call(hero, "classLevel");
+        var powers = toArray(pick(hero, "Powers", "powers"));
+        var currentPowers = summarizeCurrentPowers(powers);
+        var equipment = toArray(pick(hero, "ClassEquipment", "classEquipment"));
+        var className = pick(hero, "ClassName", "className") || "No class";
+        var activeStatus = pick(hero, "ActivePowerStatus", "activePowerStatus") || "Unavailable";
+        var remaining = pick(hero, "ActivePowerRemaining", "activePowerRemaining") || 0;
+        var statusText = activeStatus === "Active" && remaining > 0
+            ? activeStatus + " · " + remaining + "s remaining"
+            : activeStatus;
+
+        return "<div class=\"stat-section class-power-section\">" +
+            "<h3>Class &amp; Powers</h3>" +
+            "<div class=\"class-summary\">" +
+                "<div><strong>" + escapeHtml(className) + "</strong>" + (hasClassDetails ? " · Level " + escapeHtml(pick(hero, "ClassLevel", "classLevel")) : "") + "</div>" +
+                "<div class=\"subtle\">" + escapeHtml(pick(hero, "ClassDescription", "classDescription") || "") + "</div>" +
+                "<div class=\"tag-row\">" + equipment.map(function (item) {
+                    return "<span class=\"item-tag\">" + escapeHtml(item) + "</span>";
+                }).join("") +
+                (pick(hero, "ClassMount", "classMount")
+                    ? "<span class=\"item-tag\">" + escapeHtml(pick(hero, "ClassMount", "classMount")) + "</span>"
+                    : "") + "</div>" +
+                (hasClassDetails
+                    ? "<div class=\"active-power-state\"><span>" + escapeHtml(pick(hero, "ActivePowerName", "activePowerName")) + "</span><strong>" + escapeHtml(statusText) + "</strong></div>"
+                    : "<div class=\"stack-list empty\">Restart Bannerlord once to load class level and power details.</div>") +
+            "</div>" +
+            (!hasClassDetails
+                ? ""
+                : currentPowers.length
+                ? "<div class=\"power-grid\">" + currentPowers.map(renderPowerCard).join("") + "</div>"
+                : "<div class=\"stack-list empty\">This class has no configured powers.</div>") +
+        "</div>";
+    }
+
+    function summarizeCurrentPowers(powers) {
+        var families = {};
+        powers.forEach(function (power) {
+            var name = String(pick(power, "Name", "name") || "").trim();
+            var group = String(pick(power, "Group", "group") || "").trim();
+            var familyName = name.replace(/\s+(?:\d+|[IVXLCDM]+)$/i, "").trim() || name;
+            var key = group.toLowerCase() + ":" + familyName.toLowerCase();
+            (families[key] = families[key] || []).push(power);
+        });
+
+        return Object.keys(families).map(function (key) {
+            var family = families[key].slice().sort(function (left, right) {
+                return getPowerTier(left) - getPowerTier(right);
+            });
+            var unlocked = family.filter(function (power) {
+                return !!pick(power, "IsUnlocked", "isUnlocked");
+            });
+            if (!unlocked.length) {
+                return null;
+            }
+
+            var current = unlocked[unlocked.length - 1];
+            var currentTier = getPowerTier(current);
+            var next = family.find(function (power) {
+                return !pick(power, "IsUnlocked", "isUnlocked") && getPowerTier(power) > currentTier;
+            }) || null;
+            return { power: current, next: next };
+        }).filter(function (entry) {
+            return !!entry;
+        }).sort(function (left, right) {
+            var leftGroup = String(pick(left.power, "Group", "group") || "");
+            var rightGroup = String(pick(right.power, "Group", "group") || "");
+            if (leftGroup !== rightGroup) {
+                return leftGroup.localeCompare(rightGroup);
+            }
+            return String(pick(left.power, "Name", "name") || "").localeCompare(
+                String(pick(right.power, "Name", "name") || "")
+            );
+        });
+    }
+
+    function getPowerTier(power) {
+        var name = String(pick(power, "Name", "name") || "").trim();
+        var match = name.match(/\s+(\d+|[IVXLCDM]+)$/i);
+        if (!match) {
+            return 1;
+        }
+
+        var numeric = parseInt(match[1], 10);
+        return isNaN(numeric) ? parseUpgradeRankToken(match[1]) : numeric;
+    }
+
+    function renderPowerCard(entry) {
+        var power = entry.power;
+        var next = entry.next;
+        var progression = next
+            ? escapeHtml(pick(next, "Name", "name")) + " <span>next class level</span>"
+            : "Maximum tier unlocked";
+        return "<div class=\"power-card unlocked\">" +
+            "<div class=\"power-card-heading\"><strong>" + escapeHtml(pick(power, "Name", "name")) + "</strong>" +
+                "<span>" + escapeHtml(pick(power, "Group", "group")) + "</span></div>" +
+            "<div class=\"power-description\">" + escapeHtml(pick(power, "Description", "description") || "No description.") + "</div>" +
+            "<div class=\"power-requirement power-next-tier\">" + progression + "</div>" +
+        "</div>";
+    }
+
+    function renderFamilySection(hero) {
+        var hasFamilyDetails = Object.prototype.hasOwnProperty.call(hero, "FamilyMembers") ||
+            Object.prototype.hasOwnProperty.call(hero, "familyMembers");
+        var members = toArray(pick(hero, "FamilyMembers", "familyMembers"));
+        if (!hasFamilyDetails) {
+            selectedFamilyId = "";
+            return "<div class=\"stat-section\"><h3>Family</h3><div class=\"stack-list empty\">Restart Bannerlord once to load spouse and family details.</div></div>";
+        }
+        if (!members.length) {
+            selectedFamilyId = "";
+            return "<div class=\"stat-section\"><h3>Family</h3><div class=\"stack-list empty\">No family members.</div></div>";
+        }
+
+        var selected = members.find(function (member) {
+            return pick(member, "HeroId", "heroId") === selectedFamilyId;
+        }) || members[0];
+        selectedFamilyId = pick(selected, "HeroId", "heroId") || "";
+
+        return "<div class=\"stat-section family-section\">" +
+            "<h3>Family</h3>" +
+            "<div class=\"entity-card-list\">" + members.map(function (member) {
+                var memberId = pick(member, "HeroId", "heroId") || "";
+                return "<button type=\"button\" class=\"entity-card family-link " + (memberId === selectedFamilyId ? "selected" : "") + "\" data-family-id=\"" + escapeHtml(memberId) + "\">" +
+                    "<span>" + escapeHtml(pick(member, "Relationship", "relationship")) + "</span>" +
+                    "<strong>" + escapeHtml(pick(member, "Name", "name")) + "</strong>" +
+                    "<small>Age " + escapeHtml(pick(member, "Age", "age")) + "</small>" +
+                "</button>";
+            }).join("") + "</div>" +
+            renderFamilyMemberDetails(selected) +
+        "</div>";
+    }
+
+    function renderFamilyMemberDetails(member) {
+        var options = toArray(pick(member, "AvailableOptions", "availableOptions"));
+        var skills = toArray(pick(member, "Skills", "skills")).slice(0, 10);
+        return "<div class=\"related-details\">" +
+            "<div class=\"related-heading\"><div><strong>" + escapeHtml(pick(member, "Name", "name")) + "</strong>" +
+                "<span>" + escapeHtml(pick(member, "Relationship", "relationship")) + "</span></div>" +
+                "<div class=\"status-badge\">" + escapeHtml(pick(member, "Status", "status")) + "</div></div>" +
+            "<div class=\"detail-grid\">" +
+                detail("Age", pick(member, "Age", "age")) +
+                detail("Health", pick(member, "Health", "health") + " / " + pick(member, "MaxHealth", "maxHealth")) +
+                detail("Culture", pick(member, "Culture", "culture")) +
+                detail("Clan", pick(member, "Clan", "clan")) +
+                detail("Location", pick(member, "Location", "location")) +
+                detail("Spouse", pick(member, "SpouseName", "spouseName")) +
+            "</div>" +
+            "<div class=\"option-row\">" + options.map(function (option) {
+                return "<span class=\"option-chip\">" + escapeHtml(option) + "</span>";
+            }).join("") + "</div>" +
+            renderStatSection("Top Skills", skills, "skill-grid") +
+        "</div>";
     }
 
     function clanPill(hero) {
@@ -547,7 +793,8 @@
                 detail("Owned Upgrades", formatNumber(toArray(pick(clan, "OwnedUpgrades", "ownedUpgrades")).length)) +
             "</div>" +
             renderBonusSection(toArray(pick(clan, "ActiveBonuses", "activeBonuses"))) +
-            renderUpgradeColumns(clan);
+            renderFiefSection(snapshot, clan) +
+            renderUpgradeColumns(snapshot, clan);
     }
 
     function renderBonusSection(bonuses) {
@@ -566,7 +813,193 @@
         "</div>";
     }
 
-    function renderUpgradeColumns(clan) {
+    function renderFiefSection(snapshot, clan) {
+        var fiefs = toArray(pick(clan, "Fiefs", "fiefs")).filter(function (fief) {
+            var type = String(pick(fief, "Type", "type") || "").toLowerCase();
+            return type === "town" || type === "castle";
+        });
+        if (!fiefs.length) {
+            selectedFiefId = "";
+            return "<div class=\"stat-section\"><h3>Fiefs</h3><div class=\"stack-list empty\">This clan has no fiefs.</div></div>";
+        }
+
+        var selected = fiefs.find(function (fief) {
+            return pick(fief, "SettlementId", "settlementId") === selectedFiefId;
+        });
+
+        return "<div class=\"stat-section fief-section\">" +
+            "<h3>Fiefs</h3>" +
+            "<div class=\"entity-card-list\">" + fiefs.map(function (fief) {
+                var fiefId = pick(fief, "SettlementId", "settlementId") || "";
+                return "<button type=\"button\" class=\"entity-card fief-link " + (fiefId === selectedFiefId ? "selected" : "") + "\" data-fief-id=\"" + escapeHtml(fiefId) + "\">" +
+                    "<span>" + escapeHtml(pick(fief, "Type", "type")) + "</span>" +
+                    "<strong>" + escapeHtml(pick(fief, "Name", "name")) + "</strong>" +
+                    "<small>" + escapeHtml(pick(fief, "Governor", "governor")) + "</small>" +
+                "</button>";
+            }).join("") + "</div>" +
+            (selected ? renderFiefDetails(snapshot, clan, selected) : "") +
+        "</div>";
+    }
+
+    function renderFiefDetails(snapshot, clan, fief) {
+        var buildings = toArray(pick(fief, "Buildings", "buildings"));
+        return "<div class=\"related-details\">" +
+            "<div class=\"related-heading\"><div><strong>" + escapeHtml(pick(fief, "Name", "name")) + "</strong>" +
+                "<span>" + escapeHtml(pick(fief, "Type", "type")) + " · " + escapeHtml(pick(fief, "Culture", "culture")) + "</span></div>" +
+                "<div class=\"status-badge\">Governor: " + escapeHtml(pick(fief, "Governor", "governor")) + "</div></div>" +
+            "<div class=\"spotlight-stats compact-stats\">" +
+                statCard("Prosperity", formatNumber(pick(fief, "Prosperity", "prosperity"))) +
+                statCard("Loyalty", formatNumber(pick(fief, "Loyalty", "loyalty"))) +
+                statCard("Security", formatNumber(pick(fief, "Security", "security"))) +
+                statCard("Food", formatNumber(pick(fief, "Food", "food"))) +
+                statCard("Militia", formatNumber(pick(fief, "Militia", "militia"))) +
+                statCard("Garrison", formatNumber(pick(fief, "Garrison", "garrison"))) +
+            "</div>" +
+            "<div class=\"detail-grid\">" +
+                detail("Wall Level", pick(fief, "WallLevel", "wallLevel")) +
+                detail("Construction", pick(fief, "Construction", "construction")) +
+                detail("Construction Boost", formatNumber(pick(fief, "ConstructionBoost", "constructionBoost"))) +
+            "</div>" +
+            renderFiefUpgradeColumns(snapshot, clan, fief) +
+            renderTownProjects(snapshot, clan, fief, buildings) +
+        "</div>";
+    }
+
+    function renderTownProjects(snapshot, clan, fief, buildings) {
+        var id = pick(fief, "SettlementId", "settlementId") || "";
+        var allowed = !!dashboardToken && getAllHeroes(snapshot).some(function (hero) {
+            return normalizeViewerName(pick(hero, "ViewerName", "viewerName")) === dashboardViewer &&
+                pick(hero, "HeroId", "heroId") === pick(clan, "LeaderHeroId", "leaderHeroId");
+        });
+        function action(label, kind, buildingId, amount, canUse) {
+            return "<button type=\"button\" data-project-action=\"" + kind +
+                "\" data-settlement-id=\"" + escapeHtml(id) + "\" data-building-id=\"" + escapeHtml(buildingId || "") +
+                "\" data-gold-amount=\"" + (amount || 0) + "\" data-reserve=\"" + (pick(fief, "ConstructionBoost", "constructionBoost") || 0) +
+                "\" data-purchase-allowed=\"" + (allowed && canUse ? "true" : "false") + "\"" +
+                (allowed && canUse ? "" : " disabled") + ">" + label + "</button>";
+        }
+        function card(building) {
+            var daily = !!pick(building, "IsDaily", "isDaily");
+            var level = pick(building, "Level", "level") || 0;
+            var max = pick(building, "MaxLevel", "maxLevel") || 3;
+            var queued = pick(building, "QueuePosition", "queuePosition") || 0;
+            var current = !!pick(building, "IsDefault", "isDefault");
+            var buildingId = pick(building, "Id", "id") || "";
+            var status = daily ? (current ? "Current daily project" : "Daily project") :
+                "Level " + level + " / " + max + (queued ? " · Queue " + queued : "");
+            var controls = daily
+                ? action(current ? "Selected" : "Select daily project", "daily", buildingId, 0, !current)
+                : level >= max ? "<span class=\"subtle\">Maximum level</span>"
+                : action(queued ? "Remove from queue" : "Queue next level", queued ? "remove" : "queue", buildingId, 0, true);
+            return "<div class=\"town-project-card\"><strong>" + escapeHtml(pick(building, "Name", "name")) +
+                "</strong><div class=\"subtle\">" + escapeHtml(status) + "</div>" +
+                "<p>" + escapeHtml(pick(building, "Description", "description") || "") + "</p>" +
+                (!daily && level < max ? "<div class=\"project-construction\">" +
+                    formatNumber(pick(building, "ConstructionCost", "constructionCost")) + " construction required · " +
+                    (pick(building, "Progress", "progress") || 0) + "% complete</div>" : "") +
+                controls + "</div>";
+        }
+        var gold = pick(fief, "ConstructionGold", "constructionGold") || 0;
+        return "<details class=\"fief-buildings town-projects\" data-buildings-fief=\"" + escapeHtml(id) + "\"" +
+            (expandedFiefBuildings[id] ? " open" : "") + "><summary>Town &amp; Castle Projects</summary>" +
+            "<p class=\"subtle\">Queue buildings for construction and select a daily default. Construction funding uses the clan leader's in-game hero gold.</p>" +
+            "<div class=\"project-funding\"><strong>Construction funding</strong><div class=\"subtle\">Reserve: " +
+            formatNumber(pick(fief, "ConstructionBoost", "constructionBoost")) + " gold · Hero gold: " + formatNumber(gold) + "</div>" +
+            "<div class=\"upgrade-actions\">" + [1000, 10000, 50000].map(function (amount) {
+                return action("Add " + formatNumber(amount) + " gold", "fund", "", amount, gold >= amount);
+            }).join("") + "</div></div>" +
+            "<h4>Buildings</h4><div class=\"town-project-grid\">" + buildings.filter(function (b) {
+                return !pick(b, "IsDaily", "isDaily");
+            }).map(card).join("") + "</div>" +
+            "<h4>Daily defaults</h4><div class=\"town-project-grid\">" + buildings.filter(function (b) {
+                return !!pick(b, "IsDaily", "isDaily");
+            }).map(card).join("") + "</div></details>";
+    }
+
+    function manageFiefProject(button) {
+        if (!dashboardToken) { showPurchaseResult("Sign in with Twitch to manage projects.", true); return; }
+        if (!dashboardHub || typeof dashboardHub.server.submitFiefProject !== "function") {
+            showPurchaseResult("Project controls require the updated BLT module.", true);
+            return;
+        }
+        if (Date.now() < dashboardCommandCooldownUntil) return;
+        dashboardCommandCooldownUntil = Date.now() + 1000;
+        updateBattleBoardState();
+        window.clearTimeout(dashboardCommandCooldownTimer);
+        dashboardCommandCooldownTimer = window.setTimeout(updateBattleBoardState, 1000);
+        showPurchaseResult("Updating fief project…", false);
+        dashboardHub.server.submitFiefProject(dashboardToken, button.getAttribute("data-settlement-id"),
+            button.getAttribute("data-building-id"), button.getAttribute("data-project-action"),
+            parseInt(button.getAttribute("data-gold-amount"), 10) || 0,
+            parseInt(button.getAttribute("data-reserve"), 10) || 0).fail(function () {
+                showPurchaseResult("Could not confirm the project change. Refresh before trying again.", true);
+            });
+    }
+
+    document.addEventListener("toggle", function (event) {
+        if (event.target.matches && event.target.matches("[data-buildings-fief]") && document.body.contains(event.target)) {
+            expandedFiefBuildings[event.target.getAttribute("data-buildings-fief")] = event.target.open;
+        }
+    }, true);
+
+    function renderFiefUpgradeColumns(snapshot, clan, fief) {
+        if (!Object.prototype.hasOwnProperty.call(fief, "AvailableUpgrades") &&
+            !Object.prototype.hasOwnProperty.call(fief, "availableUpgrades")) {
+            return "<div class=\"fief-upgrades\"><h4>BLT Fief Upgrades</h4><div class=\"empty\">Fief upgrade data is unavailable until the updated game module is loaded.</div></div>";
+        }
+        var ownedUpgrades = toArray(pick(fief, "OwnedUpgrades", "ownedUpgrades"));
+        var availableUpgrades = toArray(pick(fief, "AvailableUpgrades", "availableUpgrades"));
+        var purchased = summarizePurchasedUpgrades(ownedUpgrades);
+        var available = summarizeAvailableUpgrades(availableUpgrades, ownedUpgrades);
+
+        return "<div class=\"fief-upgrades\">" +
+            "<h4>BLT Fief Upgrades</h4>" +
+            "<div class=\"upgrade-columns\">" +
+                renderFiefUpgradeColumn(snapshot, clan, fief, "Purchased", purchased, "owned") +
+                renderFiefUpgradeColumn(snapshot, clan, fief, "Available", available, "available") +
+            "</div>" +
+        "</div>";
+    }
+
+    function renderFiefUpgradeColumn(snapshot, clan, fief, title, upgrades, stateClass) {
+        var isAvailable = stateClass === "available";
+        var canPurchase = isAvailable && viewerOwnsClan(snapshot, clan);
+        var settlementId = pick(fief, "SettlementId", "settlementId") || "";
+        var settlementName = pick(fief, "Name", "name") || "";
+        return "<div class=\"upgrade-column\">" +
+            "<div class=\"upgrade-column-title\">" + escapeHtml(title) + " <span>" + upgrades.length + "</span></div>" +
+            (upgrades.length
+                ? "<div class=\"upgrade-list\">" + upgrades.map(function (upgrade) {
+                    var description = pick(upgrade, "Description", "description") || "No description.";
+                    var cost = pick(upgrade, "Cost", "cost") || "No cost";
+                    var id = pick(upgrade, "Id", "id") || "";
+                    var command = "!upgrade fief " + settlementName + " " + id;
+                    return "<div class=\"upgrade-card " + stateClass + "\"" + (isAvailable ? " data-upgrade-command=\"" + escapeHtml(command) + "\"" : "") + ">" +
+                        "<div class=\"upgrade-name-row\"><strong class=\"upgrade-name-only\">" + escapeHtml(pick(upgrade, "Name", "name")) + "</strong>" +
+                            (isAvailable ? "<span class=\"upgrade-cost\">" + escapeHtml(cost) + "</span>" : "") + "</div>" +
+                        "<div class=\"upgrade-description\">" + escapeHtml(description) + "</div>" +
+                        (isAvailable
+                            ? "<div class=\"upgrade-id\">" + escapeHtml(id) + "</div>" +
+                              "<div class=\"upgrade-actions\">" +
+                                  "<button type=\"button\" data-copy-text=\"" + escapeHtml(command) + "\">Copy command</button>" +
+                                  "<button type=\"button\" data-purchase-fief-upgrade=\"" + escapeHtml(id) + "\" data-settlement-id=\"" + escapeHtml(settlementId) + "\" data-settlement-name=\"" + escapeHtml(settlementName) + "\" data-purchase-allowed=\"" + (canPurchase ? "true" : "false") + "\"" + (canPurchase ? "" : " disabled") + ">Purchase</button>" +
+                              "</div>"
+                            : "") +
+                    "</div>";
+                }).join("") + "</div>"
+                : "<div class=\"stack-list empty\">None</div>") +
+        "</div>";
+    }
+
+    function viewerOwnsClan(snapshot, clan) {
+        var clanId = pick(clan, "ClanId", "clanId") || "";
+        return !!dashboardViewer && getAllHeroes(snapshot).some(function (hero) {
+            return normalizeViewerName(pick(hero, "ViewerName", "viewerName")) === dashboardViewer &&
+                pick(hero, "ClanId", "clanId") === clanId;
+        });
+    }
+
+    function renderUpgradeColumns(snapshot, clan) {
         var ownedUpgrades = toArray(pick(clan, "OwnedUpgrades", "ownedUpgrades"));
         var availableUpgrades = toArray(pick(clan, "AvailableUpgrades", "availableUpgrades"));
         var purchased = summarizePurchasedUpgrades(ownedUpgrades);
@@ -575,8 +1008,8 @@
         return "<div class=\"stat-section\">" +
             "<h3>Clan Upgrades</h3>" +
             "<div class=\"upgrade-columns\">" +
-                renderUpgradeColumn("Purchased", purchased, "owned") +
-                renderUpgradeColumn("Available", available, "available") +
+                renderUpgradeColumn(snapshot, clan, "Purchased", purchased, "owned") +
+                renderUpgradeColumn(snapshot, clan, "Available", available, "available") +
             "</div>" +
         "</div>";
     }
@@ -683,18 +1116,31 @@
         );
     }
 
-    function renderUpgradeColumn(title, upgrades, stateClass) {
+    function renderUpgradeColumn(snapshot, clan, title, upgrades, stateClass) {
+        var canPurchase = stateClass === "available" && viewerOwnsClan(snapshot, clan);
+        var isAvailable = stateClass === "available";
         return "<div class=\"upgrade-column\">" +
             "<div class=\"upgrade-column-title\">" + escapeHtml(title) + " <span>" + upgrades.length + "</span></div>" +
             (upgrades.length
                 ? "<div class=\"upgrade-list\">" + upgrades.map(function (upgrade) {
                     var description = pick(upgrade, "Description", "description") || "No description.";
                     var cost = pick(upgrade, "Cost", "cost") || "No cost";
-                    return "<div class=\"upgrade-card " + stateClass + "\">" +
-                        "<strong class=\"upgrade-name-only\">" + escapeHtml(pick(upgrade, "Name", "name")) + "</strong>" +
+                    var id = pick(upgrade, "Id", "id") || "";
+                    var command = "!upgrade clan " + id;
+                    return "<div class=\"upgrade-card " + stateClass + "\"" + (isAvailable ? " data-upgrade-command=\"" + escapeHtml(command) + "\"" : "") + ">" +
+                        "<div class=\"upgrade-name-row\"><strong class=\"upgrade-name-only\">" + escapeHtml(pick(upgrade, "Name", "name")) + "</strong>" +
+                            (isAvailable ? "<span class=\"upgrade-cost\">" + escapeHtml(cost) + "</span>" : "") + "</div>" +
+                        "<div class=\"upgrade-description\">" + escapeHtml(description) + "</div>" +
+                        (isAvailable
+                            ? "<div class=\"upgrade-id\">" + escapeHtml(id) + "</div>" +
+                              "<div class=\"upgrade-actions\">" +
+                                  "<button type=\"button\" data-copy-text=\"" + escapeHtml(command) + "\">Copy command</button>" +
+                                  "<button type=\"button\" data-purchase-upgrade=\"" + escapeHtml(id) + "\" data-target-clan=\"" + escapeHtml(pick(clan, "ClanId", "clanId")) + "\" data-purchase-allowed=\"" + (canPurchase ? "true" : "false") + "\"" + (canPurchase ? "" : " disabled") + ">Purchase</button>" +
+                              "</div>"
+                            : "") +
                         "<div class=\"upgrade-tooltip\" role=\"tooltip\">" +
                             "<div class=\"upgrade-tooltip-line\">" + escapeHtml(description) + "</div>" +
-                            "<div class=\"upgrade-tooltip-line upgrade-tooltip-cost\">Cost: " + escapeHtml(cost) + "</div>" +
+                            (isAvailable ? "<div class=\"upgrade-tooltip-line upgrade-tooltip-cost\">Cost: " + escapeHtml(cost) + "</div>" : "") +
                         "</div>" +
                     "</div>";
                 }).join("") + "</div>"
@@ -969,6 +1415,7 @@
         var heroButton = event.target.closest(".hero-link");
         if (heroButton) {
             selectedHeroId = heroButton.getAttribute("data-hero-id") || "";
+            selectedFamilyId = "";
             if (latestSnapshot) {
                 var hero = getAllHeroes(latestSnapshot).find(function (item) {
                     return pick(item, "HeroId", "heroId") === selectedHeroId;
@@ -982,10 +1429,64 @@
         var clanButton = event.target.closest(".clan-link");
         if (clanButton) {
             selectedClanId = clanButton.getAttribute("data-clan-id") || "";
+            selectedFiefId = "";
             pushSelectionToUrl();
             if (latestSnapshot) {
                 renderSnapshot(latestSnapshot);
             }
+            return;
+        }
+
+        var familyButton = event.target.closest(".family-link");
+        if (familyButton) {
+            selectedFamilyId = familyButton.getAttribute("data-family-id") || "";
+            pushSelectionToUrl();
+            if (latestSnapshot) {
+                renderSnapshot(latestSnapshot);
+            }
+            return;
+        }
+
+        var fiefButton = event.target.closest(".fief-link");
+        if (fiefButton) {
+            var clickedFiefId = fiefButton.getAttribute("data-fief-id") || "";
+            selectedFiefId = selectedFiefId === clickedFiefId ? "" : clickedFiefId;
+            pushSelectionToUrl();
+            if (latestSnapshot) {
+                renderSnapshot(latestSnapshot);
+            }
+            return;
+        }
+
+        var copyButton = event.target.closest("[data-copy-text]");
+        if (copyButton) {
+            copyText(copyButton.getAttribute("data-copy-text") || "");
+            return;
+        }
+
+        var projectButton = event.target.closest("[data-project-action]");
+        if (projectButton) {
+            manageFiefProject(projectButton);
+            return;
+        }
+
+        var purchaseButton = event.target.closest("[data-purchase-upgrade]");
+        if (purchaseButton) {
+            purchaseUpgrade("submitClanUpgradePurchase", purchaseButton.getAttribute("data-target-clan"),
+                purchaseButton.getAttribute("data-purchase-upgrade"));
+            return;
+        }
+
+        var fiefPurchaseButton = event.target.closest("[data-purchase-fief-upgrade]");
+        if (fiefPurchaseButton) {
+            purchaseUpgrade("submitFiefUpgradePurchase", fiefPurchaseButton.getAttribute("data-settlement-id"),
+                fiefPurchaseButton.getAttribute("data-purchase-fief-upgrade"));
+            return;
+        }
+
+        var upgradeCard = event.target.closest("[data-upgrade-command]");
+        if (upgradeCard) {
+            copyText(upgradeCard.getAttribute("data-upgrade-command") || "");
             return;
         }
 
@@ -999,6 +1500,13 @@
     dashboardHub = hub;
     hub.client.updateDashboard = renderSnapshot;
     hub.client.dashboardAuthConfig = applyDashboardAuthConfig;
+    hub.client.dashboardPurchaseResult = function (result) {
+        var ok = pick(result, "Ok", "ok");
+        showPurchaseResult(pick(result, "Message", "message"), !ok);
+        if (ok) {
+            hub.server.refresh();
+        }
+    };
     hub.client.dashboardCommandResult = function (result) {
         var ok = pick(result, "Ok", "ok");
         var message = pick(result, "Message", "message") || "";

@@ -23,8 +23,6 @@ using Helpers;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
-using NavalDLC.GameComponents;
-using NavalDLC.CampaignBehaviors;
 using Xceed.Wpf.Toolkit.PropertyGrid.Attributes;
 
 namespace BLTAdoptAHero.Actions
@@ -477,6 +475,16 @@ namespace BLTAdoptAHero.Actions
                 onFailure("{=xylTvKyE}Could not find the clan with the name {name}".Translate(("name", desiredName)));
                 return;
             }
+            if (desiredClan == adoptedHero.Clan)
+            {
+                onFailure("You already belong to that clan.");
+                return;
+            }
+            if (BLTClanBehavior.Current == null)
+            {
+                onFailure("Clan parties are unavailable until the campaign is ready.");
+                return;
+            }
             if (desiredClan.Heroes.Count >= settings.JoinMaxHeroes)
             {
                 onFailure("{=aoxW7fmn}The clan {name} is full".Translate(("name", desiredName)));
@@ -494,10 +502,30 @@ namespace BLTAdoptAHero.Actions
             }
 
             BLTAdoptAHeroCampaignBehavior.Current.ChangeHeroGold(adoptedHero, -settings.JoinPrice, true);
-            adoptedHero.Clan = desiredClan;
-            onSuccess("{=T7U1Piwx}Joined clan {name}".Translate(("name", desiredName)));
+            if (desiredClan == Clan.PlayerClan)
+            {
+                // Player-clan members must be added as companions. Assigning only
+                // Hero.Clan leaves an orphaned clan reference which Bannerlord
+                // removes from the companion roster during later reconciliation.
+                AddCompanionAction.Apply(desiredClan, adoptedHero);
+            }
+            else
+            {
+                adoptedHero.CompanionOf = null;
+                adoptedHero.Clan = desiredClan;
+            }
+            BLTClanBehavior.Current.GrantJoinedParty(adoptedHero);
+            bool partyCreated = false;
+            try { partyCreated = BLTClanBehavior.TryCreateJoinedParty(adoptedHero); }
+            catch (Exception ex) { Log.Trace($"Joined party creation deferred for {adoptedHero.Name}: {ex.Message}"); }
+            onSuccess("{=T7U1Piwx}Joined clan {name}".Translate(("name", desiredName)) +
+                (partyCreated ? " Your party is ready, with an additional clan party slot." :
+                    " Your additional party slot is reserved. Your party will form when you are free and ready to lead."));
             Log.ShowInformation("{=WseRTV8W}{heroName} has joined clan {clanName}!".Translate(("heroName", adoptedHero.Name.ToString()), ("clanName", adoptedHero.Clan.Name.ToString())), adoptedHero.CharacterObject, Log.Sound.Horns2);
-            if ((!settings.BuyTitleEnabled) && ((adoptedHero.Occupation != Occupation.Lord) && (adoptedHero.Clan != null)))
+            if (desiredClan != Clan.PlayerClan
+                && !settings.BuyTitleEnabled
+                && adoptedHero.Occupation != Occupation.Lord
+                && adoptedHero.Clan != null)
             {
                 onFailure("{=6yQUu78N}{heroName} has become a noble!".Translate(("heroName", adoptedHero.Name.ToString())));
                 adoptedHero.SetNewOccupation(Occupation.Lord);

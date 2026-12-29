@@ -35,6 +35,52 @@ namespace BLTAdoptAHero.Actions
         }
 
         public override Type HandlerConfigType => typeof(Documentation);
+        internal void ManageDashboardProject(Hero hero, string settlementId, string buildingId,
+            string action, int amount, int expectedReserve, Action<string> success, Action<string> failure)
+        {
+            if (hero == null) { failure(AdoptAHero.NoHeroMessage); return; }
+            if (Mission.Current != null) { failure("Manage projects on the campaign map."); return; }
+            if (!hero.IsClanLeader) { failure("Only the owning clan leader can manage projects."); return; }
+            var town = hero.Clan?.Fiefs.FirstOrDefault(f => f.Settlement.StringId == settlementId);
+            if (town == null) { failure("Your clan no longer owns this town or castle."); return; }
+            if (action == "fund")
+            {
+                if (amount <= 0) { failure("Enter a positive amount of in-game gold."); return; }
+                if (town.BoostBuildingProcess != expectedReserve)
+                { failure("The construction reserve changed. Refresh and try again."); return; }
+                if (amount > int.MaxValue - town.BoostBuildingProcess)
+                { failure("That amount exceeds the construction reserve limit."); return; }
+                ChangeGold(hero, town, new[] { (town.BoostBuildingProcess + amount).ToString() }, success, failure);
+                return;
+            }
+
+            var building = town.Buildings.FirstOrDefault(b => b.BuildingType.StringId == buildingId);
+            if (building == null) { failure("That project is unavailable at this fief."); return; }
+            if (action == "daily")
+            {
+                if (!building.BuildingType.IsDailyProject) { failure("Choose a daily project."); return; }
+                BuildingHelper.ChangeDefaultBuilding(building, town);
+                success($"Daily project set to {building.Name} at {town.Name}.");
+                return;
+            }
+            if (building.BuildingType.IsDailyProject)
+            { failure("Use Select daily project for this project."); return; }
+            var queue = town.BuildingsInProgress.Where(b => !b.BuildingType.IsDailyProject).ToList();
+            if (action == "queue")
+            {
+                if (building.CurrentLevel >= BuildingType.MaxLevel) { failure("This building is at maximum level."); return; }
+                if (queue.Contains(building)) { failure("This building is already queued."); return; }
+                queue.Add(building);
+            }
+            else if (action == "remove")
+            {
+                if (!queue.Remove(building)) { failure("This building is no longer queued."); return; }
+            }
+            else { failure("Unknown project action."); return; }
+            BuildingHelper.ChangeCurrentBuildingQueue(queue, town);
+            success($"{building.Name} {(action == "queue" ? "added to" : "removed from")} the construction queue at {town.Name}.");
+        }
+
         protected override void ExecuteInternal(Hero adoptedHero, ReplyContext context, object config, Action<string> onSuccess, Action<string> onFailure)
         {
             //if (config is not Settings settings) return;

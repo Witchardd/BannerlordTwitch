@@ -40,7 +40,11 @@ namespace BLTConfigure
         private const int Port = 18211;
         public const string ClientID = "spo54cze6gxb3zs5qrq4njistimg87";
 
-        private static readonly HttpClient client = new HttpClient();
+        public sealed class TokenValidationResult
+        {
+            public bool IsAuthorized { get; set; }
+            public string Message { get; set; }
+        }
 
         public static async Task<string> Authorize(params string[] scopes)
         {
@@ -96,19 +100,44 @@ namespace BLTConfigure
         public static void CancelAuth() => listener?.Close();
 
         public static async Task<bool> TestAPIToken(string token)
+            => (await ValidateAPIToken(token).ConfigureAwait(false)).IsAuthorized;
+
+        public static async Task<TokenValidationResult> ValidateAPIToken(string token)
         {
+            if (string.IsNullOrWhiteSpace(token))
+                return new TokenValidationResult { Message = "Not Authorized: no token saved." };
+            // Use framework networking here; another mod's HttpClient dependencies must
+            // not turn a valid authorization into a silent false result.
+            var request = (HttpWebRequest)WebRequest.Create("https://id.twitch.tv/oauth2/validate");
+            request.Headers[HttpRequestHeader.Authorization] = "OAuth " + token.Trim();
             try
             {
-                ServicePointManager.SecurityProtocol = SecurityProtocolType.Ssl3 | SecurityProtocolType.Tls | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls12;
-                client.DefaultRequestHeaders.Clear();
-                client.DefaultRequestHeaders.Add("Authorization", $"Bearer {token}");
-                client.DefaultRequestHeaders.Add("Client-Id", ClientID);
-                var response = await client.GetAsync("https://api.twitch.tv/helix/users");
-                return response.IsSuccessStatusCode;
+                var responseTask = request.GetResponseAsync();
+                if (await Task.WhenAny(responseTask, Task.Delay(15000)).ConfigureAwait(false) != responseTask)
+                {
+                    request.Abort();
+                    try { await responseTask.ConfigureAwait(false); } catch { }
+                    return new TokenValidationResult { Message = "Could not verify authorization: Twitch connection timed out. Try Authorize again." };
+                }
+                using (var response = await responseTask.ConfigureAwait(false))
+                using (var reader = new StreamReader(response.GetResponseStream()))
+                {
+                    var body = Newtonsoft.Json.Linq.JObject.Parse(await reader.ReadToEndAsync().ConfigureAwait(false));
+                    bool matches = string.Equals((string)body["client_id"], ClientID, System.StringComparison.Ordinal);
+                    return new TokenValidationResult { IsAuthorized = matches,
+                        Message = matches ? "Authorized" : "Not Authorized: token belongs to a different Twitch app." };
+                }
             }
-            catch
+            catch (WebException ex)
             {
-                return false;
+                using (var response = ex.Response as HttpWebResponse)
+                    return new TokenValidationResult { Message = response?.StatusCode == HttpStatusCode.Unauthorized
+                        ? "Not Authorized: Twitch rejected the token. Click Authorize."
+                        : "Could not verify authorization: " + ex.Status + ". Check your connection and try Authorize again." };
+            }
+            catch (System.Exception ex)
+            {
+                return new TokenValidationResult { Message = "Authorization check failed: " + ex.GetBaseException().GetType().Name + "." };
             }
         }
     }

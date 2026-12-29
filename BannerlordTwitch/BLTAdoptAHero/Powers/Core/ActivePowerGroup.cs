@@ -31,7 +31,7 @@ namespace BLTAdoptAHero.Powers
     }
 
     [LocDisplayName("{=HvTIrx0b}Active Power Group")]
-    public class ActivePowerGroup : IDocumentable, ICloneable
+    public class ActivePowerGroup : ILoaded, IDocumentable, ICloneable
     {
         #region User Editable
         [LocDisplayName("{=uUzmy7Lh}Name"),
@@ -67,7 +67,7 @@ namespace BLTAdoptAHero.Powers
         public IEnumerable<IHeroPowerActive> GetUnlockedPowers(Hero hero)
             => ValidPowers.Where(p => p.IsUnlocked(hero)).Select(p => p.Power);
 
-        public bool IsActive(Hero hero) => Powers.Any(power => power.Power.IsActive(hero));
+        public bool IsActive(Hero hero) => ValidPowers.Any(power => power.Power.IsActive(hero));
 
         public ActivePowerGroup()
         {
@@ -144,6 +144,17 @@ namespace BLTAdoptAHero.Powers
             clone.Powers = new(CloneHelpers.CloneCollection(Powers));
             clone.PowerConfig = PowerConfig;
             return clone;
+        }
+        #endregion
+
+        #region ILoaded
+        public void OnLoaded(BannerlordTwitch.Settings settings)
+        {
+            PowerConfig = GlobalHeroPowerConfig.Get(settings);
+            foreach (var power in Powers)
+            {
+                power.OnLoaded(settings);
+            }
         }
         #endregion
 

@@ -4,16 +4,41 @@
     <title>BLT Overlay</title>
     <link rel="stylesheet" href="style.css">
     <meta charset="utf-8"/>
+    <meta name="blt-overlay-instance" content="$overlay_instance$"/>
     $custom_styles$
 </head>
 <body>
 
-<script src="https://polyfill.io/v3/polyfill.min.js?features=Intl.NumberFormat,Intl.NumberFormat.~locale.en"></script>
 <script src="Scripts/jquery-1.6.4.$min_js$"></script>
 <script src="Scripts/jquery.signalR-2.4.2.$min_js$"></script>
 <script src="Scripts/vue.$min_js$"></script>
 <script src="signalr/hubs"></script>
 <script src="Scripts/progress-ring.js"></script>
+<script>
+    (function () {
+        var instance = document.querySelector('meta[name="blt-overlay-instance"]').content;
+        function checkServer() {
+            var request = new XMLHttpRequest();
+            request.open("GET", "index.html?bltHealth=" + Date.now(), true);
+            request.timeout = 4000;
+            request.onload = function () {
+                if (request.status === 200) {
+                    var match = request.responseText.match(/name="blt-overlay-instance" content="([^"]+)"/);
+                    if (match && match[1] !== instance) {
+                        window.location.reload();
+                        return;
+                    }
+                }
+                window.setTimeout(checkServer, 5000);
+            };
+            request.onerror = request.ontimeout = function () {
+                window.setTimeout(checkServer, 5000);
+            };
+            request.send();
+        }
+        window.setTimeout(checkServer, 5000);
+    })();
+</script>
 <script>
     window.BLTOverlay = window.BLTOverlay || {};
     (function () {
@@ -66,11 +91,16 @@
                 startPromise = $.connection.hub.start()
                     .done(function () {
                         started = true;
+                        failed = false;
                         runCallbacks(doneCallbacks);
                     })
                     .fail(function (error) {
                         failed = true;
+                        startPromise = null;
                         runCallbacks(failCallbacks, error);
+                        window.setTimeout(function () {
+                            window.BLTOverlay.startHub();
+                        }, 2000);
                     });
             }, 0);
         };
@@ -78,11 +108,9 @@
         $.connection.hub.disconnected(function () {
             started = false;
             startPromise = null;
-            if (!failed) {
-                window.setTimeout(function () {
-                    window.BLTOverlay.startHub();
-                }, 2000);
-            }
+            window.setTimeout(function () {
+                window.BLTOverlay.startHub();
+            }, 2000);
         });
     })();
 </script>

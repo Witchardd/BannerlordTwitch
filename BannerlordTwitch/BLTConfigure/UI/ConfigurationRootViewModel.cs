@@ -109,7 +109,7 @@ namespace BLTConfigure.UI
 
         private void Load()
         {
-            ProfileChanged(1);
+            ProfileChanged(Settings.ActiveProfile);
 
             try
             {
@@ -176,18 +176,24 @@ namespace BLTConfigure.UI
         {
             if (!Settings.GameStarted)
             {
+                int previousProfile = Settings.ActiveProfile;
                 try
                 {
+                    // Save edits to the outgoing profile before changing the
+                    // global destination used by Settings.Save.
+                    if (EditedSettings != null) Settings.Save(EditedSettings);
                     Settings.ChangeProfile(Profile);
-                    PropertyChanged?.Invoke(this, new(nameof(ActiveProfile)));
                     EditedSettings = Settings.Load();
                 }
                 catch (Exception ex)
                 {
+                    try { Settings.ChangeProfile(previousProfile); }
+                    catch (Exception restoreError) { Log.Exception("Could not restore the previous BLT profile selection", restoreError); }
                     Log.Exception($"BLTConfigureWindow.Reload", ex);
+                    return;
                 }
 
-                EditedSettings ??= new Settings();
+                PropertyChanged?.Invoke(this, new(nameof(ActiveProfile)));
                 ConfigureContext.CurrentlyEditedSettings = EditedSettings;
 
                 RefreshActionList();
