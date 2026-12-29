@@ -36,7 +36,7 @@ In a separate Anno campaign/save, check:
 3. Primary/secondary retinue recruitment and upgrades, with militia toggles both off and on.
 4. Deployment summoning, reinforcement summoning, formation changes, detach/charge, and battle rewards.
 5. Ship summoning with the War Sails module enabled.
-6. Joining the player's clan, viewer parties, clans/kingdoms, family, and dashboard fief upgrades/projects.
+6. Joining the player's clan, viewer parties, clans/kingdoms, family, and fief upgrades/projects.
 7. Save/reload persistence for heroes, equipment, gold, XP, powers, retinue, and parties.
 
-Twitch OAuth, channel-point recovery, the dashboard tunnel, and OBS overlays remain the existing integration. Cross-conversion roster migration still needs explicit culture/race mapping; this patch does not silently convert an existing roster's identity.
+Twitch OAuth, channel-point recovery, and OBS overlays remain the existing integration. Cross-conversion roster migration still needs explicit culture/race mapping; this patch does not silently convert an existing roster's identity.

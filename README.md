@@ -5,14 +5,13 @@ This is a modification for [Mount & Blade II: Bannerlord](https://www.taleworlds
 
 ## BLT 5.2.8 — Bannerlord 1.5.7
 
-- Expanded campaign dashboard with class powers, family, towns/castles, BLT clan/fief upgrades, and separate native construction projects. Viewer purchases require Twitch sign-in configured by the streamer.
 - Export/import individual viewer characters across campaigns, including progression, equipment, retinue, gold, statistics, and achievements. Missing modded equipment imports as empty slots; family and campaign holdings start fresh.
 - Viewer parties on clan join, bulk attribute purchases up to the attribute cap, player revival, and administrator gold/XP compensation.
 - `!formation engage` / `!form eng` for detached ranged skirmishing; `!form char` for the existing charge command. Improved RTS formation and player-control handoffs.
 - BLT Configure remembers the selected profile across restarts. An optional tool creates a grounded Profile 2 from the original BLT classes and powers while retaining Profile 1's commands/rewards.
 - Basic TAOM and Anno Domini 1401 integration, optional War Sails loading, and Twitch initialization, authorization, reconnect, and OBS overlay recovery fixes.
 
-See the [5.2.8 release notes](docs/releases/5.2.8.md), [formation commands](docs/formation-engage.md), [Anno Domini compatibility notes](docs/AD1401-compatibility.md), and [dashboard/profile tools](tools/README.md).
+See the [5.2.8 release notes](docs/releases/5.2.8.md), [formation commands](docs/formation-engage.md), [Anno Domini compatibility notes](docs/AD1401-compatibility.md), and [profile tools](tools/README.md).
 
 ### Updating
 

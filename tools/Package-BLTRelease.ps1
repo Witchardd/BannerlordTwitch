@@ -41,7 +41,7 @@ foreach ($module in $modules) {
 
 $tools = Join-Path $stage 'tools'
 New-Item -ItemType Directory -Path $tools | Out-Null
-foreach ($name in @('README.md','Start-BLTDashboardTunnel.ps1','Stop-BLTDashboardTunnel.ps1','BLTDashboardTunnel.example.json','New-BLTGroundedProfile.ps1')) {
+foreach ($name in @('README.md','New-BLTGroundedProfile.ps1')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination (Join-Path $tools $name)
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'presets') -Destination (Join-Path $tools 'presets') -Recurse
